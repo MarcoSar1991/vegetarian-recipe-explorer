@@ -1,8 +1,8 @@
 # AI Plant-Based Recipe Assistant
 
-Applicazione didattica per cercare ricette vegetariane, consultarne i dettagli e salvarle tra i preferiti. Il progetto include una SPA React e un piccolo backend Fastify che protegge la chiave Spoonacular.
+Applicazione didattica per cercare ricette, consultarne i dettagli e sperimentare un assistente culinario plant-based. Il progetto include una SPA React e un piccolo backend Fastify che protegge le chiavi dei provider esterni.
 
-Le funzioni basate su agenti AI sono previste per le fasi successive e non sono ancora implementate.
+Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti o interfaccia chat nel frontend.
 
 ## Funzionalità disponibili
 
@@ -10,13 +10,14 @@ Le funzioni basate su agenti AI sono previste per le fasi successive e non sono 
 - Dettagli con ingredienti, istruzioni, tempo di preparazione e porzioni
 - Preferiti salvati nel `localStorage` del browser
 - Chiave Spoonacular accessibile esclusivamente dal backend
+- Assistente AI dedicato esclusivamente a ricette vegane
+- System prompt separato con vincoli di ambito e protezione dalle prompt injection
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
 - Interfaccia conversazionale
-- Integrazione con un modello linguistico
-- Suggerimenti esclusivamente plant-based
+- Function calling verso la ricerca ricette
 - Ricerca semantica e memoria conversazionale
 
 ## Stack tecnologico
@@ -24,14 +25,16 @@ Le funzioni basate su agenti AI sono previste per le fasi successive e non sono 
 - React, Vite, Tailwind CSS e Axios
 - Node.js, Fastify e JavaScript ES Modules
 - Spoonacular API
+- SDK ufficiale OpenAI e Chat Completions API
 - GitHub Actions per la Continuous Integration
 
 ## Architettura
 
-Il frontend invia le richieste al backend tramite Axios. Il backend valida i parametri, aggiunge la chiave API conservata nel proprio file `.env` e interroga Spoonacular. I preferiti rimangono nel browser e non richiedono il backend.
+Il frontend invia le richieste ricette al backend tramite Axios. Il backend valida i parametri e comunica con Spoonacular o OpenAI usando le chiavi conservate nel proprio file `.env`. I preferiti rimangono nel browser e non richiedono il backend.
 
 ```text
 Browser React  →  Backend Fastify  →  Spoonacular API
+                       └──────────→  OpenAI API
      │
      └── Preferiti in localStorage
 ```
@@ -41,9 +44,11 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 ```text
 ├── backend/
 │   ├── src/
+│   │   ├── ai.js
 │   │   ├── app.js
 │   │   ├── config.js
 │   │   ├── spoonacular.js
+│   │   ├── systemPrompt.js
 │   │   └── server.js
 │   ├── .env.example
 │   └── package.json
@@ -61,6 +66,7 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 - Node.js 24
 - npm
 - Una nuova chiave [Spoonacular](https://spoonacular.com/food-api)
+- Una chiave API [OpenAI](https://platform.openai.com/api-keys)
 
 ## Configurazione
 
@@ -77,6 +83,8 @@ HOST=127.0.0.1
 PORT=3000
 CORS_ORIGINS=http://localhost:5173
 SPOONACULAR_API_KEY=la_tua_nuova_chiave
+OPENAI_API_KEY=la_tua_chiave_openai
+OPENAI_MODEL=gpt-6-luna
 ```
 
 I file `.env` reali sono esclusi da Git. Non usare nel frontend variabili `VITE_` contenenti credenziali: Vite le inserirebbe nel bundle JavaScript.
@@ -110,6 +118,7 @@ Il frontend è normalmente disponibile su `http://localhost:5173` e il backend s
 - `GET /api/health`
 - `GET /api/recipes/search?query=pasta`
 - `GET /api/recipes/:id`
+- `POST /api/chat` con body JSON `{ "message": "Suggeriscimi una cena con i ceci" }`
 
 ## Quality checks
 

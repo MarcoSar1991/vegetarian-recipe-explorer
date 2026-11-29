@@ -14,6 +14,10 @@ export const config = {
   host: process.env.HOST || "127.0.0.1",
   port: toPositiveNumber(process.env.PORT, 3000),
   corsOrigins,
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY,
+    model: process.env.OPENAI_MODEL || "gpt-6-luna"
+  },
   spoonacular: {
     apiKey: process.env.SPOONACULAR_API_KEY,
     baseUrl: "https://api.spoonacular.com",

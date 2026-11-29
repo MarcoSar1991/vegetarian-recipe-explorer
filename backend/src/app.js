@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { config } from "./config.js";
+import { askAI } from "./ai.js";
 import { getRecipeDetails, searchRecipes } from "./spoonacular.js";
 
 export const buildApp = () => {
@@ -55,6 +56,33 @@ export const buildApp = () => {
     async (request) => getRecipeDetails(request.params.id)
   );
 
+  app.post(
+    "/api/chat",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["message"],
+          additionalProperties: false,
+          properties: {
+            message: { type: "string", minLength: 1, maxLength: 2000 }
+          }
+        }
+      }
+    },
+    async (request) => {
+      const message = request.body.message.trim();
+      if (!message) {
+        const error = new Error("Invalid request");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const reply = await askAI(message);
+      return { reply };
+    }
+  );
+
   app.setErrorHandler((error, request, reply) => {
     if (error.validation) {
       return reply.status(400).send({ error: "Invalid request" });
@@ -65,7 +93,9 @@ export const buildApp = () => {
       request.log.error({ statusCode }, "Request failed");
     }
 
-    const message = statusCode >= 500 ? "Recipe service unavailable" : "Invalid request";
+    const message = statusCode >= 500
+      ? error.publicMessage || "Service unavailable"
+      : "Invalid request";
     return reply.status(statusCode).send({ error: message });
   });
 
