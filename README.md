@@ -12,22 +12,23 @@ Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti 
 - Chiave Spoonacular accessibile esclusivamente dal backend
 - Assistente AI dedicato esclusivamente a ricette vegane
 - System prompt separato con vincoli di ambito e protezione dalle prompt injection
-- Database Supabase predisposto per ricette e futura ricerca vettoriale
-- Ingestion manuale di ricette demo originali con frase caratteristica generata dall'AI
+- Database Supabase con pgvector e ricerca per similarità coseno
+- Ingestion manuale di 10 ricette demo con frase caratteristica ed embedding
+- Retrieval semantico da terminale
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
 - Interfaccia conversazionale
 - Function calling verso la ricerca ricette
-- Embedding, ricerca semantica e memoria conversazionale
+- Memoria conversazionale
 
 ## Stack tecnologico
 
 - React, Vite, Tailwind CSS e Axios
 - Node.js, Fastify e JavaScript ES Modules
 - Spoonacular API
-- SDK ufficiale OpenAI e Chat Completions API
+- SDK ufficiale OpenAI, Chat Completions API ed Embeddings API
 - Supabase, PostgreSQL e pgvector
 - GitHub Actions per la Continuous Integration
 
@@ -52,10 +53,13 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 │   │   ├── app.js
 │   │   ├── config.js
 │   │   ├── database.js
+│   │   ├── embeddings.js
 │   │   ├── ingestion.js
+│   │   ├── rag.js
 │   │   ├── schema.sql
 │   │   ├── spoonacular.js
 │   │   ├── systemPrompt.js
+│   │   ├── vector.sql
 │   │   └── server.js
 │   ├── .env.example
 │   └── package.json
@@ -93,6 +97,7 @@ CORS_ORIGINS=http://localhost:5173
 SPOONACULAR_API_KEY=la_tua_nuova_chiave
 OPENAI_API_KEY=la_tua_chiave_openai
 OPENAI_MODEL=gpt-6-luna
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_SECRET_KEY=la_tua_secret_key_supabase
 ```
@@ -105,8 +110,9 @@ I file `.env` reali sono esclusi da Git. Non usare nel frontend variabili `VITE_
 2. Apri **Project Settings → API Keys** e copia la secret key in `SUPABASE_SECRET_KEY`.
 3. Copia l'URL del progetto in `SUPABASE_URL`.
 4. Apri **SQL Editor**, incolla il contenuto di `backend/src/schema.sql` ed eseguilo una volta.
+5. Prima dell'ingestion aggiornata, esegui nello stesso modo `backend/src/vector.sql`.
 
-Lo schema abilita pgvector, crea `public.recipes`, abilita RLS e rimuove l'accesso ai ruoli pubblici. La secret key deve rimanere esclusivamente nel backend.
+Il primo file abilita pgvector, crea `public.recipes`, abilita RLS e rimuove l'accesso ai ruoli pubblici. `vector.sql` aggiunge la colonna `vector(1536)` e la funzione protetta `match_recipes`. La secret key deve rimanere esclusivamente nel backend.
 
 ## Installazione e avvio
 
@@ -140,9 +146,25 @@ Esegui manualmente dalla cartella `backend`:
 npm run ingest
 ```
 
-Lo script salva tramite upsert due ricette vegane demo originali e può essere rieseguito senza creare duplicati. Il limite è impostato a 10 ricette.
+Lo script salva tramite upsert 10 ricette vegane demo originali e può essere rieseguito senza creare duplicati. Per ogni ricetta genera una frase caratteristica e un embedding di 1536 dimensioni.
 
-I termini Spoonacular vietano di conservare ingredienti, metadati e contenuti derivati senza autorizzazione scritta. Per questo motivo l'importazione reale da Spoonacular non viene eseguita; la relativa funzione potrà essere usata solo dopo aver ottenuto tale permesso. Consulta i [termini Spoonacular](https://spoonacular.com/food-api/terms).
+I metadati distinguono `original-demo` da `spoonacular-authorized`. I termini Spoonacular vietano di conservare ingredienti, metadati e contenuti derivati senza autorizzazione scritta. Per questo la modalità Spoonacular richiede sia un'autorizzazione adeguata sia una conferma esplicita:
+
+```bash
+npm run ingest -- --source=spoonacular --authorized
+```
+
+Senza autorizzazione usa esclusivamente la modalità demo. Consulta i [termini Spoonacular](https://spoonacular.com/food-api/terms).
+
+## Ricerca semantica
+
+Dopo aver applicato `vector.sql` ed eseguito l'ingestion:
+
+```bash
+npm run search -- "una cena veloce con legumi"
+```
+
+Il comando genera l'embedding della richiesta e mostra le tre ricette vegane più simili, senza restituire i vettori.
 
 ## Endpoint REST
 
