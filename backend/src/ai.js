@@ -1,6 +1,36 @@
 import OpenAI from "openai";
 import { config } from "./config.js";
 import { systemPrompt } from "./systemPrompt.js";
+import { searchRecipes, tools } from "./tools.js";
+
+const getReply = (response) => {
+  const reply = response.choices[0]?.message?.content?.trim();
+  if (!reply) {
+    throw new Error("OpenAI returned an empty response");
+  }
+
+  return reply;
+};
+
+const getToolQuery = (toolCall) => {
+  if (toolCall.type !== "function" || toolCall.function.name !== "searchRecipes") {
+    throw new Error("Unsupported tool call");
+  }
+
+  let argumentsObject;
+  try {
+    argumentsObject = JSON.parse(toolCall.function.arguments);
+  } catch {
+    throw new Error("Invalid tool arguments");
+  }
+
+  const query = argumentsObject.query;
+  if (typeof query !== "string" || !query.trim() || query.length > 500) {
+    throw new Error("Invalid tool query");
+  }
+
+  return query.trim();
+};
 
 export const askAI = async (message) => {
   if (!config.openai.apiKey) {
@@ -10,26 +40,51 @@ export const askAI = async (message) => {
     throw error;
   }
 
-  const client = new OpenAI({
-    apiKey: config.openai.apiKey
-  });
+  const client = new OpenAI({ apiKey: config.openai.apiKey });
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: message }
+  ];
 
   try {
-    const response = await client.chat.completions.create({
+    const firstResponse = await client.chat.completions.create({
       model: config.openai.model,
       reasoning_effort: "none",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: message }
-      ]
+      messages,
+      tools,
+      tool_choice: "auto",
+      parallel_tool_calls: false
     });
 
-    const reply = response.choices[0]?.message?.content?.trim();
-    if (!reply) {
-      throw new Error("OpenAI returned an empty response");
+    const assistantMessage = firstResponse.choices[0]?.message;
+    const toolCall = assistantMessage?.tool_calls?.[0];
+
+    if (!toolCall) {
+      console.log("[AI] Tool not invoked");
+      return getReply(firstResponse);
     }
 
-    return reply;
+    const query = getToolQuery(toolCall);
+    console.log("[AI] Tool invoked: searchRecipes");
+    const recipes = await searchRecipes(query);
+
+    messages.push(assistantMessage);
+    messages.push({
+      role: "tool",
+      tool_call_id: toolCall.id,
+      content: JSON.stringify({
+        results: recipes,
+        message: recipes.length === 0 ? "No matching vegan recipes found" : undefined
+      })
+    });
+
+    const finalResponse = await client.chat.completions.create({
+      model: config.openai.model,
+      reasoning_effort: "none",
+      messages
+    });
+
+    return getReply(finalResponse);
   } catch {
     const error = new Error("OpenAI request failed");
     error.statusCode = 502;

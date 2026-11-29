@@ -15,12 +15,12 @@ Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti 
 - Database Supabase con pgvector e ricerca per similarità coseno
 - Ingestion manuale di 10 ricette demo con frase caratteristica ed embedding
 - Retrieval semantico da terminale
+- Function calling: l'assistente interroga la knowledge base solo per richieste concrete di ricette
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
 - Interfaccia conversazionale
-- Function calling verso la ricerca ricette
 - Memoria conversazionale
 
 ## Stack tecnologico
@@ -59,6 +59,7 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 │   │   ├── schema.sql
 │   │   ├── spoonacular.js
 │   │   ├── systemPrompt.js
+│   │   ├── tools.js
 │   │   ├── vector.sql
 │   │   └── server.js
 │   ├── .env.example
@@ -165,6 +166,10 @@ npm run search -- "una cena veloce con legumi"
 ```
 
 Il comando genera l'embedding della richiesta e mostra le tre ricette vegane più simili, senza restituire i vettori.
+
+## Function calling
+
+`POST /api/chat` consente al modello di invocare il solo tool `searchRecipes`. Il tool recupera al massimo tre ricette tramite RAG. Saluti, domande generiche, richieste incomplete e richieste fuori ambito ricevono invece una risposta diretta senza interrogare la knowledge base.
 
 ## Endpoint REST
 
