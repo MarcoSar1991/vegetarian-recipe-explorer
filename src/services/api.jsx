@@ -1,31 +1,14 @@
 import axios from "axios";
 
-const API_KEY = import.meta.env.VITE_SPOONACULAR_API_KEY;
-
-const assertApiKeyIsConfigured = () => {
-  if (!API_KEY) {
-    throw new Error("VITE_SPOONACULAR_API_KEY is not configured");
-  }
-};
-
 const api = axios.create({
-  baseURL: "https://api.spoonacular.com",
-  timeout: 10000,
-  params: {
-    apiKey: API_KEY
-  }
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000",
+  timeout: 15000
 });
 
 // SEARCH RECIPES
 export const searchRecipes = async (query) => {
-  assertApiKeyIsConfigured();
-
-  const response = await api.get("/recipes/complexSearch", {
-    params: {
-      query,
-      number: 10,
-      diet: "vegetarian"
-    }
+  const response = await api.get("/api/recipes/search", {
+    params: { query }
   });
 
   return response.data.results;
@@ -33,8 +16,6 @@ export const searchRecipes = async (query) => {
 
 // RECIPE DETAILS
 export const getRecipeDetails = async (id) => {
-  assertApiKeyIsConfigured();
-
-  const response = await api.get(`/recipes/${id}/information`);
+  const response = await api.get(`/api/recipes/${id}`);
   return response.data;
 };

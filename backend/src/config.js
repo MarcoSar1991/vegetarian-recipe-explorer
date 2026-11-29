@@ -1,0 +1,24 @@
+import "dotenv/config";
+
+const toPositiveNumber = (value, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+};
+
+const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+export const config = {
+  host: process.env.HOST || "127.0.0.1",
+  port: toPositiveNumber(process.env.PORT, 3000),
+  corsOrigins,
+  spoonacular: {
+    apiKey: process.env.SPOONACULAR_API_KEY,
+    baseUrl: "https://api.spoonacular.com",
+    diet: "vegetarian",
+    resultLimit: 10,
+    timeoutMs: 10000
+  }
+};

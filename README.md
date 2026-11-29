@@ -1,131 +1,127 @@
-# Vegetarian Recipe Explorer
+# AI Plant-Based Recipe Assistant
 
-Applicazione frontend SPA per cercare, consultare e salvare ricette vegetariane. Il progetto è sviluppato con React, Vite e Tailwind CSS e usa l'API Spoonacular per recuperare ricette e relativi dettagli.
+Applicazione didattica per cercare ricette vegetariane, consultarne i dettagli e salvarle tra i preferiti. Il progetto include una SPA React e un piccolo backend Fastify che protegge la chiave Spoonacular.
 
-## Funzionalità principali
+Le funzioni basate su agenti AI sono previste per le fasi successive e non sono ancora implementate.
 
-- Ricerca di ricette vegetariane (10 risultati per ricerca)
-- Dettagli della ricetta con ingredienti, istruzioni, tempo e porzioni
-- Gestione dei preferiti lato client tramite `localStorage`
-- Interfaccia responsive realizzata con Tailwind CSS
-- Sanitizzazione delle descrizioni HTML con DOMPurify
+## Funzionalità disponibili
 
-## Prerequisiti e configurazione
+- Ricerca di ricette vegetariane tramite Spoonacular
+- Dettagli con ingredienti, istruzioni, tempo di preparazione e porzioni
+- Preferiti salvati nel `localStorage` del browser
+- Chiave Spoonacular accessibile esclusivamente dal backend
+- Validazione di base dei parametri ricevuti dall'API
 
-- Node.js 24 LTS
+## Funzionalità pianificate
+
+- Interfaccia conversazionale
+- Integrazione con un modello linguistico
+- Suggerimenti esclusivamente plant-based
+- Ricerca semantica e memoria conversazionale
+
+## Stack tecnologico
+
+- React, Vite, Tailwind CSS e Axios
+- Node.js, Fastify e JavaScript ES Modules
+- Spoonacular API
+- GitHub Actions per la Continuous Integration
+
+## Architettura
+
+Il frontend invia le richieste al backend tramite Axios. Il backend valida i parametri, aggiunge la chiave API conservata nel proprio file `.env` e interroga Spoonacular. I preferiti rimangono nel browser e non richiedono il backend.
+
+```text
+Browser React  →  Backend Fastify  →  Spoonacular API
+     │
+     └── Preferiti in localStorage
+```
+
+## Struttura principale
+
+```text
+├── backend/
+│   ├── src/
+│   │   ├── app.js
+│   │   ├── config.js
+│   │   ├── spoonacular.js
+│   │   └── server.js
+│   ├── .env.example
+│   └── package.json
+├── src/
+│   ├── components/
+│   ├── context/
+│   ├── pages/
+│   └── services/
+├── .env.example
+└── package.json
+```
+
+## Prerequisiti
+
+- Node.js 24
 - npm
-- Una [chiave API Spoonacular](https://spoonacular.com/food-api)
+- Una nuova chiave [Spoonacular](https://spoonacular.com/food-api)
 
-Se usi `nvm`, dalla root del repository puoi selezionare automaticamente la versione indicata in `.nvmrc`:
+## Configurazione
 
-```bash
-nvm use
-```
-
-Crea `.env.local` dal template versionato:
-
-```bash
-cp .env.example .env.local
-```
-
-Apri `.env.local` e assegna la tua chiave:
+Il frontend usa `.env.local`:
 
 ```dotenv
-VITE_SPOONACULAR_API_KEY=la_tua_chiave_spoonacular
+VITE_API_BASE_URL=http://localhost:3000
 ```
 
-I file locali `.env` sono esclusi da Git. Dopo aver modificato una variabile d'ambiente, riavvia Vite affinché venga riletta.
+Il backend usa `backend/.env`:
 
-Le variabili con prefisso `VITE_` vengono incorporate nel bundle JavaScript e sono quindi visibili nel browser: non costituiscono un sistema sicuro per proteggere una credenziale. Una soluzione di produzione con credenziali realmente sensibili richiederebbe un backend o un proxy che effettui le chiamate all'API.
+```dotenv
+HOST=127.0.0.1
+PORT=3000
+CORS_ORIGINS=http://localhost:5173
+SPOONACULAR_API_KEY=la_tua_nuova_chiave
+```
 
-## Sviluppo locale
+I file `.env` reali sono esclusi da Git. Non usare nel frontend variabili `VITE_` contenenti credenziali: Vite le inserirebbe nel bundle JavaScript.
 
-Installa le dipendenze definite nel lockfile e avvia il server di sviluppo:
+## Installazione e avvio
+
+Installa separatamente le dipendenze:
 
 ```bash
 npm ci
+npm ci --prefix backend
+```
+
+Avvia il backend in un terminale:
+
+```bash
+cd backend
 npm run dev
 ```
 
-Vite mostra nel terminale l'URL locale dell'applicazione, normalmente:
+Avvia il frontend in un secondo terminale:
 
-```text
-http://localhost:5173/
+```bash
+npm run dev
 ```
 
-## Quality checks
+Il frontend è normalmente disponibile su `http://localhost:5173` e il backend su `http://localhost:3000`.
 
-Prima di proporre una modifica, esegui:
+## Endpoint REST
+
+- `GET /api/health`
+- `GET /api/recipes/search?query=pasta`
+- `GET /api/recipes/:id`
+
+## Quality checks
 
 ```bash
 npm run lint
 npm run build
 ```
 
-Il primo comando verifica il codice con ESLint. Il secondo crea la build di produzione e genera l'artifact statico nella cartella `dist/`.
-
-Per controllare localmente la build generata puoi usare `npm run preview`.
-
 ## CI/CD
 
-Il workflow GitHub Actions [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) viene eseguito sulle pull request verso `main` e sui push a `main`.
+GitHub Actions installa le dipendenze, esegue il lint e genera la build frontend sui branch `main` e `feature/**`. Il deploy automatico è sospeso fino al completamento del progetto.
 
-Durante la build, `VITE_SPOONACULAR_API_KEY` viene fornita tramite il Repository Secret GitHub Actions omonimo, da configurare nelle impostazioni del repository. La chiave non è salvata nel workflow o nel codice sorgente.
+## Licenza
 
-Nelle pull request il workflow:
-
-1. installa le dipendenze con `npm ci`;
-2. esegue `npm run lint`;
-3. esegue `npm run build`;
-4. non effettua alcun deploy.
-
-In seguito a un push su `main` il workflow:
-
-1. installa le dipendenze con `npm ci`;
-2. esegue lint e build;
-3. carica la cartella `dist/` come artifact di GitHub Pages;
-4. pubblica automaticamente l'applicazione su GitHub Pages.
-
-## Ambienti e deploy
-
-- **Development:** server Vite locale
-- **Production:** GitHub Pages
-
-Non è previsto un ambiente di staging separato: il progetto è una SPA statica semplice e la pipeline rimane proporzionata alla sua architettura.
-
-Vite compila l'applicazione e produce file statici in `dist/`; GitHub Actions pubblica questi file su GitHub Pages. In produzione non viene eseguito alcun server Node.js.
-
-L'applicazione è disponibile all'indirizzo:
-
-https://marcosar1991.github.io/vegetarian-recipe-explorer/
-
-In `vite.config.js` è configurato:
-
-```js
-base: "/vegetarian-recipe-explorer/"
-```
-
-Questo base path permette di caricare correttamente gli asset dal project site di GitHub Pages.
-
-## Struttura principale
-
-- `index.html`: template principale
-- `src/main.jsx`: punto di ingresso React
-- `src/App.jsx`: routing e layout principale
-- `src/pages/`: pagine di ricerca, dettagli e preferiti
-- `src/components/`: componenti riutilizzabili
-- `src/services/api.jsx`: chiamate all'API Spoonacular
-- `src/context/`: stato dei preferiti
-
-Le ricerche applicano il filtro `diet=vegetarian`; le descrizioni delle ricette vengono sanitizzate con DOMPurify e i preferiti sono conservati in `localStorage`.
-
-## Problemi comuni
-
-- In caso di richieste fallite o risposte vuote, verifica che `VITE_SPOONACULAR_API_KEY` sia impostata e valida.
-- L'account gratuito Spoonacular applica limiti alle richieste. Consulta la [pagina dei prezzi e dei limiti](https://spoonacular.com/food-api/pricing).
-
-## Repository e licenza
-
-Repository: https://github.com/MarcoSar1991/vegetarian-recipe-explorer
-
-Il progetto è distribuito con licenza MIT. Consulta [`LICENSE.txt`](LICENSE.txt) per i dettagli.
+Il progetto è distribuito con licenza MIT. Consulta [LICENSE.txt](LICENSE.txt).
