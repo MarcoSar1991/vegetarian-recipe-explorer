@@ -18,6 +18,10 @@ export const config = {
     apiKey: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL || "gpt-6-luna"
   },
+  supabase: {
+    url: process.env.SUPABASE_URL,
+    secretKey: process.env.SUPABASE_SECRET_KEY
+  },
   spoonacular: {
     apiKey: process.env.SPOONACULAR_API_KEY,
     baseUrl: "https://api.spoonacular.com",

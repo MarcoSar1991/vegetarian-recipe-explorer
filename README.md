@@ -12,13 +12,15 @@ Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti 
 - Chiave Spoonacular accessibile esclusivamente dal backend
 - Assistente AI dedicato esclusivamente a ricette vegane
 - System prompt separato con vincoli di ambito e protezione dalle prompt injection
+- Database Supabase predisposto per ricette e futura ricerca vettoriale
+- Ingestion manuale di ricette demo originali con frase caratteristica generata dall'AI
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
 - Interfaccia conversazionale
 - Function calling verso la ricerca ricette
-- Ricerca semantica e memoria conversazionale
+- Embedding, ricerca semantica e memoria conversazionale
 
 ## Stack tecnologico
 
@@ -26,6 +28,7 @@ Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti 
 - Node.js, Fastify e JavaScript ES Modules
 - Spoonacular API
 - SDK ufficiale OpenAI e Chat Completions API
+- Supabase, PostgreSQL e pgvector
 - GitHub Actions per la Continuous Integration
 
 ## Architettura
@@ -35,6 +38,7 @@ Il frontend invia le richieste ricette al backend tramite Axios. Il backend vali
 ```text
 Browser React  →  Backend Fastify  →  Spoonacular API
                        └──────────→  OpenAI API
+                       └──────────→  Supabase
      │
      └── Preferiti in localStorage
 ```
@@ -47,6 +51,9 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 │   │   ├── ai.js
 │   │   ├── app.js
 │   │   ├── config.js
+│   │   ├── database.js
+│   │   ├── ingestion.js
+│   │   ├── schema.sql
 │   │   ├── spoonacular.js
 │   │   ├── systemPrompt.js
 │   │   └── server.js
@@ -67,6 +74,7 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 - npm
 - Una nuova chiave [Spoonacular](https://spoonacular.com/food-api)
 - Una chiave API [OpenAI](https://platform.openai.com/api-keys)
+- Un progetto [Supabase](https://supabase.com/dashboard)
 
 ## Configurazione
 
@@ -85,9 +93,20 @@ CORS_ORIGINS=http://localhost:5173
 SPOONACULAR_API_KEY=la_tua_nuova_chiave
 OPENAI_API_KEY=la_tua_chiave_openai
 OPENAI_MODEL=gpt-6-luna
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=la_tua_secret_key_supabase
 ```
 
 I file `.env` reali sono esclusi da Git. Non usare nel frontend variabili `VITE_` contenenti credenziali: Vite le inserirebbe nel bundle JavaScript.
+
+### Configurazione Supabase
+
+1. Crea un progetto dal dashboard Supabase.
+2. Apri **Project Settings → API Keys** e copia la secret key in `SUPABASE_SECRET_KEY`.
+3. Copia l'URL del progetto in `SUPABASE_URL`.
+4. Apri **SQL Editor**, incolla il contenuto di `backend/src/schema.sql` ed eseguilo una volta.
+
+Lo schema abilita pgvector, crea `public.recipes`, abilita RLS e rimuove l'accesso ai ruoli pubblici. La secret key deve rimanere esclusivamente nel backend.
 
 ## Installazione e avvio
 
@@ -112,6 +131,18 @@ npm run dev
 ```
 
 Il frontend è normalmente disponibile su `http://localhost:5173` e il backend su `http://localhost:3000`.
+
+## Ingestion
+
+Esegui manualmente dalla cartella `backend`:
+
+```bash
+npm run ingest
+```
+
+Lo script salva tramite upsert due ricette vegane demo originali e può essere rieseguito senza creare duplicati. Il limite è impostato a 10 ricette.
+
+I termini Spoonacular vietano di conservare ingredienti, metadati e contenuti derivati senza autorizzazione scritta. Per questo motivo l'importazione reale da Spoonacular non viene eseguita; la relativa funzione potrà essere usata solo dopo aver ottenuto tale permesso. Consulta i [termini Spoonacular](https://spoonacular.com/food-api/terms).
 
 ## Endpoint REST
 

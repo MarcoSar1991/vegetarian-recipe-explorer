@@ -55,3 +55,14 @@ export const searchRecipes = async (query) => {
 export const getRecipeDetails = (id) => {
   return requestSpoonacular(`/recipes/${id}/information`);
 };
+
+export const searchVeganRecipes = async (limit = 10) => {
+  const data = await requestSpoonacular("/recipes/complexSearch", {
+    diet: "vegan",
+    number: limit,
+    addRecipeInformation: true,
+    fillIngredients: true
+  });
+
+  return (data.results || []).filter((recipe) => recipe.vegan === true);
+};

@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "node src/server.js",
+    "ingest": "node src/ingestion.js",
     "start": "node src/server.js"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",
+    "@supabase/supabase-js": "^2.119.2",
     "dotenv": "^17.2.3",
     "fastify": "^5.6.2",
     "openai": "^7.65.0"
