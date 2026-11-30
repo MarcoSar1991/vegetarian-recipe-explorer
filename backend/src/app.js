@@ -1,7 +1,14 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import { askAI } from "./ai.js";
+import {
+  getConversationHistory,
+  getConversationSummary,
+  saveConversationMessages,
+  updateConversationSummary
+} from "./memory.js";
 import { getRecipeDetails, searchRecipes } from "./spoonacular.js";
 
 export const buildApp = () => {
@@ -65,7 +72,8 @@ export const buildApp = () => {
           required: ["message"],
           additionalProperties: false,
           properties: {
-            message: { type: "string", minLength: 1, maxLength: 2000 }
+            message: { type: "string", minLength: 1, maxLength: 2000 },
+            conversationId: { type: "string", format: "uuid" }
           }
         }
       }
@@ -78,8 +86,26 @@ export const buildApp = () => {
         throw error;
       }
 
-      const reply = await askAI(message);
-      return { reply };
+      const conversationId = request.body.conversationId || randomUUID();
+      const [summary, history] = await Promise.all([
+        getConversationSummary(conversationId),
+        getConversationHistory(conversationId)
+      ]);
+
+      const reply = await askAI(message, {
+        summary: summary?.summary,
+        history
+      });
+
+      await saveConversationMessages(conversationId, message, reply);
+
+      try {
+        await updateConversationSummary(conversationId);
+      } catch {
+        request.log.error("Conversation summary update failed");
+      }
+
+      return { reply, conversationId };
     }
   );
 

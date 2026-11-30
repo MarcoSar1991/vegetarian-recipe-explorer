@@ -2,7 +2,7 @@
 
 Applicazione didattica per cercare ricette, consultarne i dettagli e sperimentare un assistente culinario plant-based. Il progetto include una SPA React e un piccolo backend Fastify che protegge le chiavi dei provider esterni.
 
-Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti o interfaccia chat nel frontend.
+Il backend espone un endpoint AI con ricerca semantica, function calling e memoria conversazionale persistente. L'interfaccia chat nel frontend è ancora pianificata.
 
 ## Funzionalità disponibili
 
@@ -16,12 +16,13 @@ Il backend espone un primo endpoint AI senza memoria conversazionale, strumenti 
 - Ingestion manuale di 10 ricette demo con frase caratteristica ed embedding
 - Retrieval semantico da terminale
 - Function calling: l'assistente interroga la knowledge base solo per richieste concrete di ricette
+- Memoria conversazionale persistente con ultimi 10 messaggi e summary incrementale
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
 - Interfaccia conversazionale
-- Memoria conversazionale
+- Autenticazione e profili utente
 
 ## Stack tecnologico
 
@@ -55,6 +56,8 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 │   │   ├── database.js
 │   │   ├── embeddings.js
 │   │   ├── ingestion.js
+│   │   ├── memory.js
+│   │   ├── memory.sql
 │   │   ├── rag.js
 │   │   ├── schema.sql
 │   │   ├── spoonacular.js
@@ -112,6 +115,7 @@ I file `.env` reali sono esclusi da Git. Non usare nel frontend variabili `VITE_
 3. Copia l'URL del progetto in `SUPABASE_URL`.
 4. Apri **SQL Editor**, incolla il contenuto di `backend/src/schema.sql` ed eseguilo una volta.
 5. Prima dell'ingestion aggiornata, esegui nello stesso modo `backend/src/vector.sql`.
+6. Per abilitare la memoria conversazionale, esegui `backend/src/memory.sql`.
 
 Il primo file abilita pgvector, crea `public.recipes`, abilita RLS e rimuove l'accesso ai ruoli pubblici. `vector.sql` aggiunge la colonna `vector(1536)` e la funzione protetta `match_recipes`. La secret key deve rimanere esclusivamente nel backend.
 
@@ -171,12 +175,25 @@ Il comando genera l'embedding della richiesta e mostra le tre ricette vegane pi�
 
 `POST /api/chat` consente al modello di invocare il solo tool `searchRecipes`. Il tool recupera al massimo tre ricette tramite RAG. Saluti, domande generiche, richieste incomplete e richieste fuori ambito ricevono invece una risposta diretta senza interrogare la knowledge base.
 
+## Memoria conversazionale
+
+`POST /api/chat` accetta un `conversationId` UUID opzionale. Se manca, il backend genera una nuova sessione anonima e restituisce l'identificativo insieme alla risposta:
+
+```json
+{
+  "message": "Ho del tofu e dei broccoli",
+  "conversationId": "UUID opzionale"
+}
+```
+
+Il backend conserva la cronologia completa, invia al modello soltanto gli ultimi 10 messaggi e riassume progressivamente quelli più vecchi. Il `conversationId` identifica una sessione anonima, ma non sostituisce autenticazione e autorizzazione: chi lo conosce può attualmente continuare quella conversazione.
+
 ## Endpoint REST
 
 - `GET /api/health`
 - `GET /api/recipes/search?query=pasta`
 - `GET /api/recipes/:id`
-- `POST /api/chat` con body JSON `{ "message": "Suggeriscimi una cena con i ceci" }`
+- `POST /api/chat` con body JSON `{ "message": "Suggeriscimi una cena con i ceci", "conversationId": "UUID opzionale" }`
 
 ## Quality checks
 
