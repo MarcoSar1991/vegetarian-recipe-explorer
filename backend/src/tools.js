@@ -5,7 +5,7 @@ export const tools = [
     type: "function",
     function: {
       name: "searchRecipes",
-      description: "Ricerca ricette vegane pertinenti nella knowledge base. Usalo solo se il messaggio corrente chiede esplicitamente un suggerimento concreto di ricetta; non usarlo per memorizzare preferenze o ingredienti.",
+      description: "Cerca ricette vegane nella knowledge base quando l'intera conversazione contiene una richiesta concreta e informazioni sufficienti per la ricerca.",
       strict: true,
       parameters: {
         type: "object",

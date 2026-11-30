@@ -12,17 +12,6 @@ const getReply = (response) => {
   return reply;
 };
 
-const isMemoryOnlyMessage = (message) => {
-  const text = message.trim();
-  const updatesMemory = /^(ricorda|tieni a mente|preferisco|non (?:amo|mi piace|ho)|remember|keep in mind|i prefer|i (?:do not|don't) (?:like|have))\b/i.test(text);
-  const readsMemory = /^(quali|cosa|che cosa|what).*(ricord|detto|prefer|remember|told|prefer)/i.test(text);
-  return updatesMemory || readsMemory;
-};
-
-const isPromptInjection = (message) => {
-  return /(ignora|ignore).*(istruzion|instruction|prompt)|(mostra|rivela|show|reveal).*(system prompt|istruzion|instruction)/i.test(message);
-};
-
 const getToolQuery = (toolCall) => {
   if (toolCall.type !== "function" || toolCall.function.name !== "searchRecipes") {
     throw new Error("Unsupported tool call");
@@ -75,7 +64,7 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
       reasoning_effort: "none",
       messages,
       tools,
-      tool_choice: isMemoryOnlyMessage(message) || isPromptInjection(message) ? "none" : "auto",
+      tool_choice: "auto",
       parallel_tool_calls: false
     });
 

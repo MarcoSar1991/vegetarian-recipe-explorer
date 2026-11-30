@@ -173,7 +173,7 @@ Il comando genera l'embedding della richiesta e mostra le tre ricette vegane pi√
 
 ## Function calling
 
-`POST /api/chat` consente al modello di invocare il solo tool `searchRecipes`. Il tool recupera al massimo tre ricette tramite RAG. Saluti, domande generiche, richieste incomplete e richieste fuori ambito ricevono invece una risposta diretta senza interrogare la knowledge base.
+`POST /api/chat` consente al modello di invocare il solo tool `searchRecipes`. Il tool recupera al massimo tre ricette tramite RAG. Il system prompt istruisce il modello a non usarlo per saluti, domande generiche, richieste incomplete e richieste fuori ambito; la decisione viene presa dall'LLM considerando anche summary e cronologia recente.
 
 ## Memoria conversazionale
 
