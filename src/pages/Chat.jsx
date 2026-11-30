@@ -1,0 +1,138 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import InputBox from "../components/chat/InputBox.jsx";
+import MessageList from "../components/chat/MessageList.jsx";
+import { sendChatMessage } from "../services/api.jsx";
+
+const CONVERSATION_ID_KEY = "plantBasedChatConversationId";
+const MESSAGES_KEY = "plantBasedChatMessages";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const WELCOME_MESSAGE = {
+  role: "assistant",
+  text: "Hi! Tell me what you would like to cook, which ingredients you have, or any preferences I should consider."
+};
+
+const readMessages = () => {
+  try {
+    const storedMessages = JSON.parse(sessionStorage.getItem(MESSAGES_KEY));
+    if (!Array.isArray(storedMessages) || storedMessages.length === 0) {
+      return [WELCOME_MESSAGE];
+    }
+
+    const validMessages = storedMessages.filter((message) => (
+      ["user", "assistant"].includes(message?.role) &&
+      typeof message?.text === "string" &&
+      message.text.trim()
+    ));
+
+    return validMessages.length > 0 ? validMessages : [WELCOME_MESSAGE];
+  } catch {
+    return [WELCOME_MESSAGE];
+  }
+};
+
+const readConversationId = () => {
+  const storedId = sessionStorage.getItem(CONVERSATION_ID_KEY);
+  return storedId && UUID_PATTERN.test(storedId) ? storedId : null;
+};
+
+export default function Chat() {
+  const navigate = useNavigate();
+  const [messages, setMessages] = useState(readMessages);
+  const [conversationId, setConversationId] = useState(readConversationId);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
+  }, [messages]);
+
+  useEffect(() => {
+    if (conversationId) {
+      sessionStorage.setItem(CONVERSATION_ID_KEY, conversationId);
+    } else {
+      sessionStorage.removeItem(CONVERSATION_ID_KEY);
+    }
+  }, [conversationId]);
+
+  const handleSend = async (message) => {
+    if (isLoading) return;
+
+    setMessages((currentMessages) => [
+      ...currentMessages,
+      { role: "user", text: message }
+    ]);
+    setIsLoading(true);
+
+    try {
+      const response = await sendChatMessage(message, conversationId);
+      setConversationId(response.conversationId);
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        { role: "assistant", text: response.reply }
+      ]);
+    } catch (error) {
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          role: "assistant",
+          text: error.code === "ECONNABORTED"
+            ? "The assistant took too long to respond. Please try again."
+            : "The assistant is temporarily unavailable. Please try again.",
+          isError: true
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleNewChat = () => {
+    if (isLoading) return;
+    setConversationId(null);
+    setMessages([WELCOME_MESSAGE]);
+  };
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-gray-50">
+      <header className="border-b border-gray-200 bg-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div>
+            <h1 className="text-xl font-bold text-green-700 sm:text-2xl">
+              Plant-Based Recipe Assistant
+            </h1>
+            <p className="mt-1 text-xs text-gray-500">
+              Conversations are stored. Do not share personal or sensitive information.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleNewChat}
+              disabled={isLoading}
+              className="rounded-lg border border-green-600 px-3 py-2 text-sm font-medium text-green-700 transition hover:bg-green-50 disabled:cursor-not-allowed disabled:border-gray-300 disabled:text-gray-400"
+              aria-label="Start a new chat"
+            >
+              New chat
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="text-sm font-medium text-blue-600 hover:underline"
+              aria-label="Back to Home"
+            >
+              Back to Home
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 px-0 py-0 sm:px-6 sm:py-6">
+        <section className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-gray-200 sm:shadow-sm">
+          <MessageList messages={messages} isLoading={isLoading} />
+          <InputBox onSend={handleSend} isLoading={isLoading} />
+        </section>
+      </main>
+    </div>
+  );
+}

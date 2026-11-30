@@ -2,7 +2,7 @@
 
 Applicazione didattica per cercare ricette, consultarne i dettagli e sperimentare un assistente culinario plant-based. Il progetto include una SPA React e un piccolo backend Fastify che protegge le chiavi dei provider esterni.
 
-Il backend espone un endpoint AI con ricerca semantica, function calling e memoria conversazionale persistente. L'interfaccia chat nel frontend è ancora pianificata.
+Il backend espone un endpoint AI con ricerca semantica, function calling e memoria conversazionale persistente. Il frontend include una Chat UI dedicata.
 
 ## Funzionalità disponibili
 
@@ -17,11 +17,11 @@ Il backend espone un endpoint AI con ricerca semantica, function calling e memor
 - Retrieval semantico da terminale
 - Function calling: l'assistente interroga la knowledge base solo per richieste concrete di ricette
 - Memoria conversazionale persistente con ultimi 10 messaggi e summary incrementale
+- Chat UI responsive con sessione conservata nella scheda del browser
 - Validazione di base dei parametri ricevuti dall'API
 
 ## Funzionalità pianificate
 
-- Interfaccia conversazionale
 - Autenticazione e profili utente
 
 ## Stack tecnologico
@@ -69,8 +69,10 @@ Browser React  →  Backend Fastify  →  Spoonacular API
 │   └── package.json
 ├── src/
 │   ├── components/
+│   │   └── chat/
 │   ├── context/
 │   ├── pages/
+│   │   └── Chat.jsx
 │   └── services/
 ├── .env.example
 └── package.json

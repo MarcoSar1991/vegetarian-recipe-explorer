@@ -39,12 +39,21 @@ export default function Home() {
             Veggie Recipes
           </h1>
 
-          <button
-            onClick={() => navigate("/favorites")}
-            className="text-lg font-medium cursor-pointer"
-          >
-            ❤️ Favorites
-          </button>
+          <nav className="flex items-center gap-4" aria-label="Main navigation">
+            <button
+              onClick={() => navigate("/chat")}
+              className="text-lg font-medium text-green-700 hover:text-green-800 cursor-pointer"
+            >
+              AI Assistant
+            </button>
+
+            <button
+              onClick={() => navigate("/favorites")}
+              className="text-lg font-medium cursor-pointer"
+            >
+              ❤️ Favorites
+            </button>
+          </nav>
 
           <SearchBar onSearch={handleSearch} />
 
