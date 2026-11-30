@@ -7,7 +7,7 @@
     "dev": "node src/server.js",
     "ingest": "node src/ingestion.js",
     "search": "node src/rag.js",
-    "test:chat": "node src/chatTest.js",
+    "test:chat": "node tests/chatTest.js",
     "start": "node src/server.js"
   },
   "dependencies": {

@@ -20,21 +20,14 @@ export const buildApp = () => {
   });
 
   app.register(rateLimit, {
-    global: true,
+    global: false,
     max: config.rateLimit.recipeMax,
-    timeWindow: config.rateLimit.windowMs,
-    keyGenerator: (request) => request.ip,
-    errorResponseBuilder: () => ({
-      statusCode: 429,
-      error: "Too Many Requests",
-      message: "Too many requests. Please wait before trying again."
-    })
+    timeWindow: config.rateLimit.windowMs
   });
 
   app.register(async (routes) => {
     routes.get(
       "/api/health",
-      { config: { rateLimit: false } },
       async () => ({ status: "ok" })
     );
 
@@ -42,10 +35,7 @@ export const buildApp = () => {
       "/api/recipes/search",
       {
         config: {
-          rateLimit: {
-            max: config.rateLimit.recipeMax,
-            timeWindow: config.rateLimit.windowMs
-          }
+          rateLimit: {}
         },
         schema: {
           querystring: {
@@ -75,10 +65,7 @@ export const buildApp = () => {
       "/api/recipes/:id",
       {
         config: {
-          rateLimit: {
-            max: config.rateLimit.recipeMax,
-            timeWindow: config.rateLimit.windowMs
-          }
+          rateLimit: {}
         },
         schema: {
           params: {
@@ -98,8 +85,7 @@ export const buildApp = () => {
       {
         config: {
           rateLimit: {
-            max: config.rateLimit.chatMax,
-            timeWindow: config.rateLimit.windowMs
+            max: config.rateLimit.chatMax
           }
         },
         schema: {
