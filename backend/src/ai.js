@@ -40,7 +40,11 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
     throw error;
   }
 
-  const client = new OpenAI({ apiKey: config.openai.apiKey });
+  const client = new OpenAI({
+    apiKey: config.openai.apiKey,
+    timeout: config.openai.timeoutMs,
+    maxRetries: config.openai.maxRetries
+  });
   const messages = [{ role: "system", content: systemPrompt }];
 
   if (summary) {
@@ -97,10 +101,18 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
     });
 
     return getReply(finalResponse);
-  } catch {
+  } catch (providerError) {
     const error = new Error("OpenAI request failed");
-    error.statusCode = 502;
-    error.publicMessage = "AI service is temporarily unavailable";
+    if (providerError?.status === 429) {
+      error.statusCode = 429;
+      error.publicMessage = "AI service rate limit reached";
+    } else if (providerError instanceof OpenAI.APIConnectionTimeoutError) {
+      error.statusCode = 504;
+      error.publicMessage = "AI service timed out";
+    } else {
+      error.statusCode = 502;
+      error.publicMessage = "AI service is temporarily unavailable";
+    }
     throw error;
   }
 };

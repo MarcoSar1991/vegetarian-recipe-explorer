@@ -16,29 +16,40 @@ const requestSpoonacular = async (path, params = {}) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), config.spoonacular.timeoutMs);
 
-  let response;
   try {
-    response = await fetch(url, { signal: controller.signal });
-  } catch {
-    const error = new Error("Spoonacular is temporarily unavailable");
-    error.statusCode = 502;
+    const response = await fetch(url, { signal: controller.signal });
+
+    if (!response.ok) {
+      const error = new Error("Spoonacular returned an error");
+      error.statusCode = response.status === 429 ? 429 : 502;
+      throw error;
+    }
+
+    try {
+      return await response.json();
+    } catch {
+      if (controller.signal.aborted) {
+        const error = new Error("Spoonacular request timed out");
+        error.statusCode = 504;
+        throw error;
+      }
+
+      const error = new Error("Spoonacular returned an invalid response");
+      error.statusCode = 502;
+      throw error;
+    }
+  } catch (requestError) {
+    if (requestError.statusCode) throw requestError;
+
+    const error = new Error(
+      controller.signal.aborted
+        ? "Spoonacular request timed out"
+        : "Spoonacular is temporarily unavailable"
+    );
+    error.statusCode = controller.signal.aborted ? 504 : 502;
     throw error;
   } finally {
     clearTimeout(timeout);
-  }
-
-  if (!response.ok) {
-    const error = new Error("Spoonacular returned an error");
-    error.statusCode = 502;
-    throw error;
-  }
-
-  try {
-    return await response.json();
-  } catch {
-    const error = new Error("Spoonacular returned an invalid response");
-    error.statusCode = 502;
-    throw error;
   }
 };
 

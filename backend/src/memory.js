@@ -62,7 +62,11 @@ export const saveConversationMessages = async (conversationId, userMessage, assi
 };
 
 const generateSummary = async (previousSummary, messages) => {
-  const client = new OpenAI({ apiKey: config.openai.apiKey });
+  const client = new OpenAI({
+    apiKey: config.openai.apiKey,
+    timeout: config.openai.timeoutMs,
+    maxRetries: config.openai.maxRetries
+  });
   const response = await client.chat.completions.create({
     model: config.openai.model,
     reasoning_effort: "none",

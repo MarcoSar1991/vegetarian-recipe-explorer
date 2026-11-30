@@ -154,7 +154,11 @@ export const fetchVeganRecipes = async (limit = INGESTION_LIMIT) => {
 };
 
 export const generateCharacteristicText = async (recipe) => {
-  const client = new OpenAI({ apiKey: config.openai.apiKey });
+  const client = new OpenAI({
+    apiKey: config.openai.apiKey,
+    timeout: config.openai.timeoutMs,
+    maxRetries: config.openai.maxRetries
+  });
   const ingredients = recipe.extendedIngredients.map((item) => item.original);
 
   const response = await client.chat.completions.create({

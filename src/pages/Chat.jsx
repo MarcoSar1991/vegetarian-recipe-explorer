@@ -71,13 +71,17 @@ export default function Chat() {
         { role: "assistant", text: response.reply }
       ]);
     } catch (error) {
+      const errorMessage = error.response?.status === 429
+        ? "Too many requests. Please wait a minute and try again."
+        : error.code === "ECONNABORTED"
+          ? "The assistant took too long to respond. Please try again."
+          : "The assistant is temporarily unavailable. Please try again.";
+
       setMessages((currentMessages) => [
         ...currentMessages,
         {
           role: "assistant",
-          text: error.code === "ECONNABORTED"
-            ? "The assistant took too long to respond. Please try again."
-            : "The assistant is temporarily unavailable. Please try again.",
+          text: errorMessage,
           isError: true
         }
       ]);
@@ -118,7 +122,8 @@ export default function Chat() {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="text-sm font-medium text-blue-600 hover:underline"
+              disabled={isLoading}
+              className="text-sm font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
               aria-label="Back to Home"
             >
               Back to Home

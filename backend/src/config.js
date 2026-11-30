@@ -5,6 +5,11 @@ const toPositiveNumber = (value, fallback) => {
   return Number.isFinite(number) && number > 0 ? number : fallback;
 };
 
+const toNonNegativeNumber = (value, fallback) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number >= 0 ? number : fallback;
+};
+
 const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim())
@@ -17,7 +22,9 @@ export const config = {
   openai: {
     apiKey: process.env.OPENAI_API_KEY,
     model: process.env.OPENAI_MODEL || "gpt-6-luna",
-    embeddingModel: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small"
+    embeddingModel: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
+    timeoutMs: toPositiveNumber(process.env.OPENAI_TIMEOUT_MS, 10000),
+    maxRetries: toNonNegativeNumber(process.env.OPENAI_MAX_RETRIES, 1)
   },
   supabase: {
     url: process.env.SUPABASE_URL,
@@ -29,5 +36,10 @@ export const config = {
     diet: "vegetarian",
     resultLimit: 10,
     timeoutMs: 10000
+  },
+  rateLimit: {
+    windowMs: toPositiveNumber(process.env.RATE_LIMIT_WINDOW_MS, 60000),
+    chatMax: toPositiveNumber(process.env.CHAT_RATE_LIMIT_MAX, 10),
+    recipeMax: toPositiveNumber(process.env.RECIPE_RATE_LIMIT_MAX, 30)
   }
 };

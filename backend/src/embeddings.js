@@ -12,7 +12,11 @@ export const generateEmbedding = async (text) => {
     throw new Error("OpenAI is not configured");
   }
 
-  const client = new OpenAI({ apiKey: config.openai.apiKey });
+  const client = new OpenAI({
+    apiKey: config.openai.apiKey,
+    timeout: config.openai.timeoutMs,
+    maxRetries: config.openai.maxRetries
+  });
 
   try {
     const response = await client.embeddings.create({

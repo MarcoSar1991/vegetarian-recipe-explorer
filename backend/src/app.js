@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import { randomUUID } from "node:crypto";
 import { config } from "./config.js";
 import { askAI } from "./ai.js";
@@ -18,98 +19,140 @@ export const buildApp = () => {
     origin: config.corsOrigins
   });
 
-  app.get("/api/health", async () => ({ status: "ok" }));
+  app.register(rateLimit, {
+    global: true,
+    max: config.rateLimit.recipeMax,
+    timeWindow: config.rateLimit.windowMs,
+    keyGenerator: (request) => request.ip,
+    errorResponseBuilder: () => ({
+      statusCode: 429,
+      error: "Too Many Requests",
+      message: "Too many requests. Please wait before trying again."
+    })
+  });
 
-  app.get(
-    "/api/recipes/search",
-    {
-      schema: {
-        querystring: {
-          type: "object",
-          required: ["query"],
-          additionalProperties: false,
-          properties: {
-            query: { type: "string", minLength: 1, maxLength: 100 }
+  app.register(async (routes) => {
+    routes.get(
+      "/api/health",
+      { config: { rateLimit: false } },
+      async () => ({ status: "ok" })
+    );
+
+    routes.get(
+      "/api/recipes/search",
+      {
+        config: {
+          rateLimit: {
+            max: config.rateLimit.recipeMax,
+            timeWindow: config.rateLimit.windowMs
+          }
+        },
+        schema: {
+          querystring: {
+            type: "object",
+            required: ["query"],
+            additionalProperties: false,
+            properties: {
+              query: { type: "string", minLength: 1, maxLength: 100 }
+            }
           }
         }
-      }
-    },
-    async (request) => {
-      const query = request.query.query.trim();
-      if (!query) {
-        const error = new Error("Invalid request");
-        error.statusCode = 400;
-        throw error;
-      }
+      },
+      async (request) => {
+        const query = request.query.query.trim();
+        if (!query) {
+          const error = new Error("Invalid request");
+          error.statusCode = 400;
+          throw error;
+        }
 
-      const results = await searchRecipes(query);
-      return { results };
-    }
-  );
+        const results = await searchRecipes(query);
+        return { results };
+      }
+    );
 
-  app.get(
-    "/api/recipes/:id",
-    {
-      schema: {
-        params: {
-          type: "object",
-          required: ["id"],
-          properties: {
-            id: { type: "string", pattern: "^[0-9]+$" }
+    routes.get(
+      "/api/recipes/:id",
+      {
+        config: {
+          rateLimit: {
+            max: config.rateLimit.recipeMax,
+            timeWindow: config.rateLimit.windowMs
+          }
+        },
+        schema: {
+          params: {
+            type: "object",
+            required: ["id"],
+            properties: {
+              id: { type: "string", pattern: "^[0-9]+$" }
+            }
           }
         }
-      }
-    },
-    async (request) => getRecipeDetails(request.params.id)
-  );
+      },
+      async (request) => getRecipeDetails(request.params.id)
+    );
 
-  app.post(
-    "/api/chat",
-    {
-      schema: {
-        body: {
-          type: "object",
-          required: ["message"],
-          additionalProperties: false,
-          properties: {
-            message: { type: "string", minLength: 1, maxLength: 2000 },
-            conversationId: { type: "string", format: "uuid" }
+    routes.post(
+      "/api/chat",
+      {
+        config: {
+          rateLimit: {
+            max: config.rateLimit.chatMax,
+            timeWindow: config.rateLimit.windowMs
+          }
+        },
+        schema: {
+          body: {
+            type: "object",
+            required: ["message"],
+            additionalProperties: false,
+            properties: {
+              message: { type: "string", minLength: 1, maxLength: 2000 },
+              conversationId: { type: "string", format: "uuid" }
+            }
           }
         }
+      },
+      async (request) => {
+        const message = request.body.message.trim();
+        if (!message) {
+          const error = new Error("Invalid request");
+          error.statusCode = 400;
+          throw error;
+        }
+
+        const conversationId = request.body.conversationId || randomUUID();
+        const [summary, history] = await Promise.all([
+          getConversationSummary(conversationId),
+          getConversationHistory(conversationId)
+        ]);
+
+        const reply = await askAI(message, {
+          summary: summary?.summary,
+          history
+        });
+
+        await saveConversationMessages(conversationId, message, reply);
+
+        try {
+          await updateConversationSummary(conversationId);
+        } catch {
+          request.log.error("Conversation summary update failed");
+        }
+
+        return { reply, conversationId };
       }
-    },
-    async (request) => {
-      const message = request.body.message.trim();
-      if (!message) {
-        const error = new Error("Invalid request");
-        error.statusCode = 400;
-        throw error;
-      }
-
-      const conversationId = request.body.conversationId || randomUUID();
-      const [summary, history] = await Promise.all([
-        getConversationSummary(conversationId),
-        getConversationHistory(conversationId)
-      ]);
-
-      const reply = await askAI(message, {
-        summary: summary?.summary,
-        history
-      });
-
-      await saveConversationMessages(conversationId, message, reply);
-
-      try {
-        await updateConversationSummary(conversationId);
-      } catch {
-        request.log.error("Conversation summary update failed");
-      }
-
-      return { reply, conversationId };
-    }
-  );
+    );
+  });
 
   app.setErrorHandler((error, request, reply) => {
+    if (error.statusCode === 429) {
+      return reply.status(429).send({
+        error: "Too many requests. Please wait before trying again."
+      });
+    }
+
     if (error.validation) {
       return reply.status(400).send({ error: "Invalid request" });
     }
