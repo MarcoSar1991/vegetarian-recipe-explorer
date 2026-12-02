@@ -1,5 +1,5 @@
-import OpenAI from "openai";
 import { config } from "./config.js";
+import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const EMBEDDING_DIMENSIONS = 1536;
 
@@ -8,22 +8,17 @@ export const generateEmbedding = async (text) => {
     throw new Error("Text is required to generate an embedding");
   }
 
-  if (!config.openai.apiKey) {
+  if (!openaiClient) {
     throw new Error("OpenAI is not configured");
   }
 
-  const client = new OpenAI({
-    apiKey: config.openai.apiKey,
-    timeout: config.openai.timeoutMs,
-    maxRetries: config.openai.maxRetries
-  });
-
   try {
-    const response = await client.embeddings.create({
+    const response = await openaiClient.embeddings.create({
       model: config.openai.embeddingModel,
       input: text.trim(),
       dimensions: EMBEDDING_DIMENSIONS
     });
+    logOpenAIUsage("embedding", response.usage);
 
     const embedding = response.data[0]?.embedding;
     if (!embedding || embedding.length !== EMBEDDING_DIMENSIONS) {

@@ -1,8 +1,8 @@
-import OpenAI from "openai";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 import { createDatabaseClient } from "./database.js";
 import { generateEmbedding } from "./embeddings.js";
+import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 import { searchVeganRecipes } from "./spoonacular.js";
 
 const INGESTION_LIMIT = 10;
@@ -154,16 +154,16 @@ export const fetchVeganRecipes = async (limit = INGESTION_LIMIT) => {
 };
 
 export const generateCharacteristicText = async (recipe) => {
-  const client = new OpenAI({
-    apiKey: config.openai.apiKey,
-    timeout: config.openai.timeoutMs,
-    maxRetries: config.openai.maxRetries
-  });
+  if (!openaiClient) {
+    throw new Error("OpenAI is not configured");
+  }
+
   const ingredients = recipe.extendedIngredients.map((item) => item.original);
 
-  const response = await client.chat.completions.create({
+  const response = await openaiClient.chat.completions.create({
     model: config.openai.model,
     reasoning_effort: "none",
+    max_completion_tokens: config.openai.characteristicMaxTokens,
     messages: [
       { role: "system", content: characteristicPrompt },
       {
@@ -177,6 +177,11 @@ export const generateCharacteristicText = async (recipe) => {
       }
     ]
   });
+  logOpenAIUsage("ingestion-characteristic", response.usage);
+
+  if (response.choices[0]?.finish_reason === "length") {
+    throw new Error("OpenAI truncated the characteristic text");
+  }
 
   const text = response.choices[0]?.message?.content?.trim();
   if (!text) {

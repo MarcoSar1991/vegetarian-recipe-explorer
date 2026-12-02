@@ -1,15 +1,19 @@
 import OpenAI from "openai";
 import { config } from "./config.js";
+import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 import { systemPrompt } from "./systemPrompt.js";
 import { searchRecipes, tools } from "./tools.js";
 
 const getReply = (response) => {
-  const reply = response.choices[0]?.message?.content?.trim();
+  const choice = response.choices[0];
+  const reply = choice?.message?.content?.trim();
   if (!reply) {
     throw new Error("OpenAI returned an empty response");
   }
 
-  return reply;
+  return choice.finish_reason === "length"
+    ? `${reply}\n\n_Response truncated because it reached the output limit._`
+    : reply;
 };
 
 const getToolQuery = (toolCall) => {
@@ -33,18 +37,13 @@ const getToolQuery = (toolCall) => {
 };
 
 export const askAI = async (message, { summary, history = [] } = {}) => {
-  if (!config.openai.apiKey) {
+  if (!openaiClient) {
     const error = new Error("OpenAI is not configured");
     error.statusCode = 503;
     error.publicMessage = "AI service is not configured";
     throw error;
   }
 
-  const client = new OpenAI({
-    apiKey: config.openai.apiKey,
-    timeout: config.openai.timeoutMs,
-    maxRetries: config.openai.maxRetries
-  });
   const messages = [{ role: "system", content: systemPrompt }];
 
   if (summary) {
@@ -63,14 +62,16 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
   messages.push({ role: "user", content: message });
 
   try {
-    const firstResponse = await client.chat.completions.create({
+    const firstResponse = await openaiClient.chat.completions.create({
       model: config.openai.model,
       reasoning_effort: "none",
+      max_completion_tokens: config.openai.chatMaxTokens,
       messages,
       tools,
       tool_choice: "auto",
       parallel_tool_calls: false
     });
+    logOpenAIUsage("chat-routing", firstResponse.usage);
 
     const assistantMessage = firstResponse.choices[0]?.message;
     const toolCall = assistantMessage?.tool_calls?.[0];
@@ -78,6 +79,10 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
     if (!toolCall) {
       console.log("[AI] Tool not invoked");
       return getReply(firstResponse);
+    }
+
+    if (firstResponse.choices[0]?.finish_reason === "length") {
+      throw new Error("OpenAI returned a truncated tool call");
     }
 
     const query = getToolQuery(toolCall);
@@ -94,11 +99,13 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
       })
     });
 
-    const finalResponse = await client.chat.completions.create({
+    const finalResponse = await openaiClient.chat.completions.create({
       model: config.openai.model,
       reasoning_effort: "none",
+      max_completion_tokens: config.openai.chatMaxTokens,
       messages
     });
+    logOpenAIUsage("chat-final", finalResponse.usage);
 
     return getReply(finalResponse);
   } catch (providerError) {

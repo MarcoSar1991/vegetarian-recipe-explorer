@@ -1,6 +1,6 @@
-import OpenAI from "openai";
 import { config } from "./config.js";
 import { createDatabaseClient } from "./database.js";
+import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const RECENT_MESSAGES_LIMIT = 10;
 
@@ -62,14 +62,14 @@ export const saveConversationMessages = async (conversationId, userMessage, assi
 };
 
 const generateSummary = async (previousSummary, messages) => {
-  const client = new OpenAI({
-    apiKey: config.openai.apiKey,
-    timeout: config.openai.timeoutMs,
-    maxRetries: config.openai.maxRetries
-  });
-  const response = await client.chat.completions.create({
+  if (!openaiClient) {
+    throw new Error("OpenAI is not configured");
+  }
+
+  const response = await openaiClient.chat.completions.create({
     model: config.openai.model,
     reasoning_effort: "none",
+    max_completion_tokens: config.openai.summaryMaxTokens,
     messages: [
       { role: "system", content: summaryPrompt },
       {
@@ -81,6 +81,11 @@ const generateSummary = async (previousSummary, messages) => {
       }
     ]
   });
+  logOpenAIUsage("conversation-summary", response.usage);
+
+  if (response.choices[0]?.finish_reason === "length") {
+    throw new Error("OpenAI truncated the conversation summary");
+  }
 
   const summary = response.choices[0]?.message?.content?.trim();
   if (!summary) {
