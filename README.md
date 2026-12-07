@@ -93,7 +93,7 @@ Esempio di richiesta alla chat:
 }
 ```
 
-La risposta contiene `reply` e `conversationId`. Inviare lo stesso `conversationId` nelle richieste successive per mantenere il contesto.
+La risposta contiene `reply` e `conversationId`. Il frontend gestisce automaticamente l'identificativo della conversazione per mantenerne il contesto.
 
 ## Verifiche
 
@@ -115,8 +115,6 @@ Per eseguire `test:chat`, mantenere il backend locale avviato e non effettuare a
 
 Lo script controlla le risposte HTTP e mostra le risposte del modello per la valutazione semantica manuale, insieme ai log del backend. Ricerca e test utilizzano servizi reali e possono consumare credito API e salvare conversazioni nel database.
 
-GitHub Actions esegue installazione delle dipendenze, lint e build frontend. I test che utilizzano servizi a pagamento sono eseguiti manualmente.
-
 ## Note di utilizzo
 
 - La knowledge base usa ricette demo originali. L'ingestion dei dati Spoonacular è predisposta, ma richiede un'adeguata autorizzazione scritta del provider. Solo in presenza di tale autorizzazione utilizzare `npm run ingest -- --source=spoonacular --authorized` dalla directory `backend`. Consultare i [termini Spoonacular](https://spoonacular.com/food-api/terms).
@@ -125,7 +123,7 @@ GitHub Actions esegue installazione delle dipendenze, lint e build frontend. I t
 
 ## Accesso alla demo
 
-Il backend in produzione richiede la variabile segreta `DEMO_PASSWORD`. Per mostrare la schermata di accesso, impostare `VITE_DEMO_PROTECTED=true` nel frontend. La password viene verificata dal backend e mantenuta in memoria dal frontend fino al ricaricamento della pagina. Non inserirla nel repository, nel PDF o nelle variabili Vite. Condividerla privatamente con il docente. La password condivisa limita l'accesso alla demo, ma non costituisce un sistema di autenticazione individuale.
+Il backend in produzione richiede la variabile segreta `DEMO_PASSWORD`. Per mostrare la schermata di accesso, impostare `VITE_DEMO_PROTECTED=true` nel frontend. La password viene verificata dal backend e mantenuta in memoria dal frontend fino al ricaricamento della pagina. La password condivisa limita l'accesso alla demo, ma non costituisce un sistema di autenticazione individuale.
 
 ## Licenza
 
