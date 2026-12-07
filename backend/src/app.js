@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
 import { config } from "./config.js";
 import { askAI } from "./ai.js";
 import {
@@ -13,7 +13,21 @@ import {
 import { getRecipeDetails, searchRecipes } from "./spoonacular.js";
 
 export const buildApp = () => {
+  if ((process.env.RENDER === "true" || process.env.NODE_ENV === "production") && !config.demoPassword) {
+    throw new Error("DEMO_PASSWORD is required in production");
+  }
+
   const app = Fastify({ logger: true });
+  const digest = (value) => createHash("sha256").update(value).digest();
+
+  const requirePassword = async (request, reply) => {
+    if (!config.demoPassword) return;
+    const password = request.headers["x-demo-password"];
+    if (typeof password !== "string" ||
+        !timingSafeEqual(digest(password), digest(config.demoPassword))) {
+      return reply.code(401).send({ error: "Invalid demo password" });
+    }
+  };
 
   app.register(cors, {
     origin: config.corsOrigins
@@ -31,9 +45,15 @@ export const buildApp = () => {
       async () => ({ status: "ok" })
     );
 
+    routes.get("/api/access", {
+      config: { rateLimit: { max: config.rateLimit.chatMax } },
+      preHandler: requirePassword
+    }, async () => ({ status: "ok" }));
+
     routes.get(
       "/api/recipes/search",
       {
+        preHandler: requirePassword,
         config: {
           rateLimit: {}
         },
@@ -64,6 +84,7 @@ export const buildApp = () => {
     routes.get(
       "/api/recipes/:id",
       {
+        preHandler: requirePassword,
         config: {
           rateLimit: {}
         },
@@ -83,6 +104,7 @@ export const buildApp = () => {
     routes.post(
       "/api/chat",
       {
+        preHandler: requirePassword,
         config: {
           rateLimit: {
             max: config.rateLimit.chatMax

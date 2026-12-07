@@ -5,6 +5,15 @@ const api = axios.create({
   timeout: 15000
 });
 
+// DEMO ACCESS
+export const verifyDemoPassword = async (password) => {
+  await api.get("/api/access", {
+    headers: { "X-Demo-Password": password },
+    timeout: 120000
+  });
+  api.defaults.headers.common["X-Demo-Password"] = password;
+};
+
 // SEARCH RECIPES
 export const searchRecipes = async (query) => {
   const response = await api.get("/api/recipes/search", {

@@ -123,6 +123,10 @@ GitHub Actions esegue installazione delle dipendenze, lint e build frontend. I t
 - Le risposte AI e le decisioni di invocazione della RAG sono probabilistiche e possono contenere errori. Non utilizzare l'assistente come garanzia di sicurezza alimentare o assenza di allergeni.
 - Le conversazioni sono salvate nel database. Non inserire dati personali o sensibili. Le sessioni sono anonime e il loro identificativo non sostituisce autenticazione e autorizzazione. Limitare l'accesso alla demo; non esporre pubblicamente il backend senza protezioni adeguate.
 
+## Accesso alla demo
+
+Il backend in produzione richiede la variabile segreta `DEMO_PASSWORD`. Per mostrare la schermata di accesso, impostare `VITE_DEMO_PROTECTED=true` nel frontend. La password viene verificata dal backend e mantenuta in memoria dal frontend fino al ricaricamento della pagina. Non inserirla nel repository, nel PDF o nelle variabili Vite. Condividerla privatamente con il docente. La password condivisa limita l'accesso alla demo, ma non costituisce un sistema di autenticazione individuale.
+
 ## Licenza
 
 [MIT](LICENSE.txt).

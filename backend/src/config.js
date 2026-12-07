@@ -16,6 +16,7 @@ const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .filter(Boolean);
 
 export const config = {
+  demoPassword: process.env.DEMO_PASSWORD,
   host: process.env.HOST || "127.0.0.1",
   port: positiveNumberOrDefault(process.env.PORT, 3000),
   corsOrigins,
