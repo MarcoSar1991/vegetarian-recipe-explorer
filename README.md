@@ -117,9 +117,30 @@ Lo script controlla le risposte HTTP e mostra le risposte del modello per la val
 
 ## Note di utilizzo
 
-- La knowledge base usa ricette demo originali. L'ingestion dei dati Spoonacular è predisposta, ma richiede un'adeguata autorizzazione scritta del provider. Solo in presenza di tale autorizzazione utilizzare `npm run ingest -- --source=spoonacular --authorized` dalla directory `backend`. Consultare i [termini Spoonacular](https://spoonacular.com/food-api/terms).
 - Le risposte AI e le decisioni di invocazione della RAG sono probabilistiche e possono contenere errori. Non utilizzare l'assistente come garanzia di sicurezza alimentare o assenza di allergeni.
 - Le conversazioni sono salvate nel database. Non inserire dati personali o sensibili. Le sessioni sono anonime e il loro identificativo non sostituisce autenticazione e autorizzazione. Limitare l'accesso alla demo; non esporre pubblicamente il backend senza protezioni adeguate.
+
+### Ingestion e limitazioni Spoonacular
+
+I termini di utilizzo di Spoonacular limitano la memorizzazione persistente delle ricette e dei dati derivati, inclusi gli embedding. Per questo motivo il progetto utilizza 10 ricette demo originali per la knowledge base.
+
+L'ingestion tramite Spoonacular è già predisposta e può essere eseguita, esclusivamente dopo aver ottenuto un'autorizzazione scritta specifica per tale utilizzo, dalla directory `backend`:
+
+```bash
+npm run ingest -- --source=spoonacular --authorized
+```
+
+Il flag `--authorized` rappresenta una dichiarazione manuale dell'utente e non verifica né conferisce l'autorizzazione del provider.
+
+Il piano gratuito prevede una quota giornaliera limitata di punti API. Un piano a pagamento permette di aumentare tale quota, ma non elimina le restrizioni sulla memorizzazione dei dati.
+
+Per ampliare la knowledge base tramite Spoonacular sarà necessario:
+
+- Aumentare `INGESTION_LIMIT` in `backend/src/ingestion.js`, entro il limite della singola chiamata API.
+- Implementare, per importazioni più ampie, la paginazione e la gestione delle quote API in `backend/src/spoonacular.js`.
+- Rimuovere le ricette demo dalla tabella `recipes` qualora si voglia utilizzare esclusivamente la knowledge base Spoonacular.
+
+Fonti: [Termini di utilizzo](https://spoonacular.com/food-api/terms) e [Piani e prezzi](https://spoonacular.com/food-api/pricing).
 
 ## Accesso alla demo
 
