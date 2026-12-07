@@ -44,7 +44,7 @@ Non versionare i file con credenziali reali e non inserire chiavi segrete nelle 
 
 ### Database Supabase
 
-Nel dashboard del progetto, aprire SQL Editor ed eseguire nell'ordine:
+Nella dashboard del progetto, aprire SQL Editor ed eseguire nell'ordine:
 
 1. `backend/src/schema.sql`
 2. `backend/src/vector.sql`
