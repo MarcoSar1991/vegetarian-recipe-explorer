@@ -10,7 +10,7 @@ import {
   getConversationHistory,
   getConversationSummary,
   saveConversationMessages,
-  updateConversationSummary
+  scheduleConversationSummary
 } from "./memory.js";
 import { getRecipeDetails, searchRecipes } from "./spoonacular.js";
 
@@ -154,11 +154,9 @@ export const buildApp = () => {
 
         await saveConversationMessages(conversationId, message, reply);
 
-        try {
-          await updateConversationSummary(conversationId);
-        } catch {
+        scheduleConversationSummary(conversationId, () => {
           request.log.error("Conversation summary update failed");
-        }
+        });
 
         return { reply, conversationId, sessionToken };
       }

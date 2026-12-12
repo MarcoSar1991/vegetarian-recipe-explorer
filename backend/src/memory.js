@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { config } from "./config.js";
 import { supabase } from "./database.js";
+import { createSummaryQueue } from "./summaryQueue.js";
 import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const RECENT_MESSAGES_LIMIT = 10;
@@ -121,7 +122,7 @@ const generateSummary = async (previousSummary, messages) => {
   return summary;
 };
 
-export const updateConversationSummary = async (conversationId) => {
+const updateConversationSummary = async (conversationId) => {
   const currentSummary = await getConversationSummary(conversationId);
 
   let query = supabase
@@ -163,3 +164,5 @@ export const updateConversationSummary = async (conversationId) => {
 
   return { summary, last_message_id: lastMessageId };
 };
+
+export const scheduleConversationSummary = createSummaryQueue(updateConversationSummary);
