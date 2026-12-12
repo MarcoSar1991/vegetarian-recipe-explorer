@@ -4,26 +4,42 @@ import FavoritesContext from "./FavoritesContext";
 export function FavoritesProvider({ children }) {
 
   const [favorites, setFavorites] = useState(() => {
-    const stored = localStorage.getItem("favorites");
-    return stored ? JSON.parse(stored) : [];
+    try {
+      const stored = JSON.parse(localStorage.getItem("favorites"));
+      if (!Array.isArray(stored)) return [];
+
+      const seen = new Set();
+      return stored.filter((recipe) => {
+        if (!Number.isSafeInteger(recipe?.id) || recipe.id <= 0 ||
+            typeof recipe.title !== "string" || !recipe.title.trim() ||
+            (recipe.image != null && typeof recipe.image !== "string") ||
+            seen.has(recipe.id)) return false;
+        seen.add(recipe.id);
+        return true;
+      }).map(({ id, title, image }) => ({ id, title, image }));
+    } catch {
+      return [];
+    }
   });
 
   // Persist to localStorage
   useEffect(() => {
-    localStorage.setItem("favorites", JSON.stringify(favorites));
+    try {
+      localStorage.setItem("favorites", JSON.stringify(favorites));
+    } catch {
+      // Favorites remain available in memory if storage is unavailable.
+    }
   }, [favorites]);
 
   // Add / Remove recipe
   const toggleFavorite = (recipe) => {
-    const exists = favorites.some(item => item.id === recipe.id);
+    setFavorites(prev => {
+      const exists = prev.some(item => item.id === recipe.id);
 
-    if (exists) {
-      setFavorites(prev =>
-        prev.filter(item => item.id !== recipe.id)
-      );
-    } else {
-      setFavorites(prev => [...prev, recipe]);
-    }
+      return exists
+        ? prev.filter(item => item.id !== recipe.id)
+        : [...prev, recipe];
+    });
   };
 
   const isFavorite = (id) => {

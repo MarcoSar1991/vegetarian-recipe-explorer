@@ -24,8 +24,8 @@ export const searchRecipes = async (query) => {
 };
 
 // RECIPE DETAILS
-export const getRecipeDetails = async (id) => {
-  const response = await api.get(`/api/recipes/${id}`);
+export const getRecipeDetails = async (id, signal) => {
+  const response = await api.get(`/api/recipes/${id}`, { signal });
   return response.data;
 };
 

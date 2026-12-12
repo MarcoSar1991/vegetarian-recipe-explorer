@@ -17,23 +17,32 @@ export default function RecipeDetails() {
   const [showFullSummary, setShowFullSummary] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    setRecipe(null);
+    setShowFullSummary(false);
 
     const fetchDetails = async () => {
       try {
-        setLoading(true);
-        setError(null);
-        const data = await getRecipeDetails(id);
-        setRecipe(data);
+        const data = await getRecipeDetails(id, controller.signal);
+        if (!controller.signal.aborted) {
+          setRecipe(data);
+        }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error(err);
         setError(err.response?.status === 404 ? "Recipe not found" : "Failed to load recipe");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchDetails();
 
+    return () => controller.abort();
   }, [id]);
 
   // ---------------- LOADING SKELETON ----------------
