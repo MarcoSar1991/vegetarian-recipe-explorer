@@ -15,6 +15,12 @@ const corsOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+const ragMinSimilarity = Number(process.env.RAG_MIN_SIMILARITY ?? "0.4");
+if (!Number.isFinite(ragMinSimilarity) || ragMinSimilarity < 0 || ragMinSimilarity > 1 ||
+    process.env.RAG_MIN_SIMILARITY?.trim() === "") {
+  throw new Error("RAG_MIN_SIMILARITY must be a number between 0 and 1");
+}
+
 export const config = {
   demoPassword: process.env.DEMO_PASSWORD,
   host: process.env.HOST || "127.0.0.1",
@@ -36,6 +42,9 @@ export const config = {
   supabase: {
     url: process.env.SUPABASE_URL,
     secretKey: process.env.SUPABASE_SECRET_KEY
+  },
+  rag: {
+    minSimilarity: ragMinSimilarity
   },
   spoonacular: {
     apiKey: process.env.SPOONACULAR_API_KEY,
