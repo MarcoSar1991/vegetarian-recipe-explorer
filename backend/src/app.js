@@ -125,7 +125,7 @@ export const buildApp = () => {
           }
         }
       },
-      async (request) => {
+      async (request, response) => {
         const message = request.body.message.trim();
         if (!message) {
           const error = new Error("Invalid request");
@@ -135,12 +135,12 @@ export const buildApp = () => {
 
         let { conversationId, sessionToken } = request.body;
         if (Boolean(conversationId) !== Boolean(sessionToken)) {
-          return reply.code(403).send({ error: "Invalid or expired conversation" });
+          return response.code(403).send({ error: "Invalid or expired conversation" });
         }
         if (!conversationId) {
           ({ conversationId, sessionToken } = await createConversation());
         } else if (!(await verifyConversation(conversationId, sessionToken))) {
-          return reply.code(403).send({ error: "Invalid or expired conversation" });
+          return response.code(403).send({ error: "Invalid or expired conversation" });
         }
         const [summary, history] = await Promise.all([
           getConversationSummary(conversationId),
