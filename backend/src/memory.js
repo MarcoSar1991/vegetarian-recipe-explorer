@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { config } from "./config.js";
-import { createDatabaseClient } from "./database.js";
+import { supabase } from "./database.js";
 import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const RECENT_MESSAGES_LIMIT = 10;
@@ -10,7 +10,7 @@ const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 export const createConversation = async () => {
   const conversationId = randomUUID();
   const sessionToken = randomBytes(32).toString("hex");
-  const { error } = await createDatabaseClient().from("conversations").insert({
+  const { error } = await supabase.from("conversations").insert({
     id: conversationId,
     token_hash: hashToken(sessionToken)
   });
@@ -21,7 +21,7 @@ export const createConversation = async () => {
 export const verifyConversation = async (conversationId, sessionToken) => {
   const now = new Date();
   const cutoff = new Date(now.getTime() - SESSION_DAYS * 86400000);
-  const { data, error } = await createDatabaseClient()
+  const { data, error } = await supabase
     .from("conversations")
     .update({ last_activity: now.toISOString() })
     .eq("id", conversationId)
@@ -43,7 +43,6 @@ Restituisci soltanto il summary aggiornato.
 `.trim();
 
 export const getConversationHistory = async (conversationId) => {
-  const supabase = createDatabaseClient();
   const { data, error } = await supabase
     .from("messages")
     .select("id, role, content, created_at")
@@ -59,7 +58,6 @@ export const getConversationHistory = async (conversationId) => {
 };
 
 export const getConversationSummary = async (conversationId) => {
-  const supabase = createDatabaseClient();
   const { data, error } = await supabase
     .from("conversation_summaries")
     .select("summary, last_message_id, updated_at")
@@ -74,7 +72,6 @@ export const getConversationSummary = async (conversationId) => {
 };
 
 export const saveConversationMessages = async (conversationId, userMessage, assistantMessage) => {
-  const supabase = createDatabaseClient();
   const { data, error } = await supabase
     .from("messages")
     .insert([
@@ -125,7 +122,6 @@ const generateSummary = async (previousSummary, messages) => {
 };
 
 export const updateConversationSummary = async (conversationId) => {
-  const supabase = createDatabaseClient();
   const currentSummary = await getConversationSummary(conversationId);
 
   let query = supabase

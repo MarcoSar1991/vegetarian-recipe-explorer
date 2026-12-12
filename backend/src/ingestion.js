@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
-import { createDatabaseClient } from "./database.js";
+import { supabase } from "./database.js";
 import { generateEmbedding } from "./embeddings.js";
 import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 import { searchVeganRecipes } from "./spoonacular.js";
@@ -214,7 +214,7 @@ export const prepareRecipe = async (recipe, source) => {
   };
 };
 
-export const saveRecipes = async (supabase, recipes) => {
+export const saveRecipes = async (recipes) => {
   const { error } = await supabase
     .from("recipes")
     .upsert(recipes, { onConflict: "id" });
@@ -233,7 +233,6 @@ export const runIngestion = async ({ source = "demo", authorized = false } = {})
     throw new Error("Spoonacular ingestion requires written authorization and --authorized");
   }
 
-  const supabase = createDatabaseClient();
   const recipes = source === "spoonacular"
     ? await fetchVeganRecipes(INGESTION_LIMIT)
     : sampleRecipes.slice(0, INGESTION_LIMIT);
@@ -246,7 +245,7 @@ export const runIngestion = async ({ source = "demo", authorized = false } = {})
     preparedRecipes.push(await prepareRecipe(recipe, metadataSource));
   }
 
-  await saveRecipes(supabase, preparedRecipes);
+  await saveRecipes(preparedRecipes);
   console.log(`Ingestion completed: ${preparedRecipes.length} ${metadataSource} recipes saved.`);
 };
 

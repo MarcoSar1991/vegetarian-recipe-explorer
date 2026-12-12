@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { createDatabaseClient } from "./database.js";
+import { supabase } from "./database.js";
 import { generateEmbedding } from "./embeddings.js";
 
 export const searchSimilarRecipes = async (query, limit = 3) => {
@@ -9,7 +9,6 @@ export const searchSimilarRecipes = async (query, limit = 3) => {
 
   const safeLimit = Math.max(1, Math.min(Number(limit) || 3, 10));
   const queryEmbedding = await generateEmbedding(query);
-  const supabase = createDatabaseClient();
 
   const { data, error } = await supabase.rpc("match_recipes", {
     query_embedding: queryEmbedding,
