@@ -30,11 +30,12 @@ export const getRecipeDetails = async (id) => {
 };
 
 // CHAT
-export const sendChatMessage = async (message, conversationId) => {
+export const sendChatMessage = async (message, conversationId, sessionToken) => {
   const payload = { message };
 
   if (conversationId) {
     payload.conversationId = conversationId;
+    payload.sessionToken = sessionToken;
   }
 
   const response = await api.post("/api/chat", payload, {
@@ -43,7 +44,8 @@ export const sendChatMessage = async (message, conversationId) => {
 
   if (
     typeof response.data?.reply !== "string" ||
-    typeof response.data?.conversationId !== "string"
+    typeof response.data?.conversationId !== "string" ||
+    typeof response.data?.sessionToken !== "string"
   ) {
     throw new Error("Invalid chat response");
   }

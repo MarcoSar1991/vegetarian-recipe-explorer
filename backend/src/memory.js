@@ -1,8 +1,37 @@
+import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { config } from "./config.js";
 import { createDatabaseClient } from "./database.js";
 import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const RECENT_MESSAGES_LIMIT = 10;
+const SESSION_DAYS = 30;
+const hashToken = (token) => createHash("sha256").update(token).digest("hex");
+
+export const createConversation = async () => {
+  const conversationId = randomUUID();
+  const sessionToken = randomBytes(32).toString("hex");
+  const { error } = await createDatabaseClient().from("conversations").insert({
+    id: conversationId,
+    token_hash: hashToken(sessionToken)
+  });
+  if (error) throw new Error("Unable to create conversation");
+  return { conversationId, sessionToken };
+};
+
+export const verifyConversation = async (conversationId, sessionToken) => {
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - SESSION_DAYS * 86400000);
+  const { data, error } = await createDatabaseClient()
+    .from("conversations")
+    .update({ last_activity: now.toISOString() })
+    .eq("id", conversationId)
+    .eq("token_hash", hashToken(sessionToken))
+    .gt("last_activity", cutoff.toISOString())
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error("Unable to verify conversation");
+  return Boolean(data);
+};
 
 const summaryPrompt = `
 Riassumi in modo conciso i dati di una conversazione culinaria.

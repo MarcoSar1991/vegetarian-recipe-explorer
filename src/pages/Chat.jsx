@@ -4,7 +4,8 @@ import InputBox from "../components/chat/InputBox.jsx";
 import MessageList from "../components/chat/MessageList.jsx";
 import { sendChatMessage } from "../services/api.jsx";
 
-const CONVERSATION_ID_KEY = "plantBasedChatConversationId";
+const SESSION_KEY = "plantBasedChatSession";
+const LEGACY_ID_KEY = "plantBasedChatConversationId";
 const MESSAGES_KEY = "plantBasedChatMessages";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WELCOME_MESSAGE = {
@@ -13,6 +14,7 @@ const WELCOME_MESSAGE = {
 };
 
 const readMessages = () => {
+  if (!readSession()) return [WELCOME_MESSAGE];
   try {
     const storedMessages = JSON.parse(sessionStorage.getItem(MESSAGES_KEY));
     if (!Array.isArray(storedMessages) || storedMessages.length === 0) {
@@ -31,15 +33,21 @@ const readMessages = () => {
   }
 };
 
-const readConversationId = () => {
-  const storedId = sessionStorage.getItem(CONVERSATION_ID_KEY);
-  return storedId && UUID_PATTERN.test(storedId) ? storedId : null;
+const readSession = () => {
+  try {
+    const session = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    return UUID_PATTERN.test(session?.conversationId || "") &&
+      /^[0-9a-f]{64}$/.test(session?.sessionToken || "")
+      ? session : null;
+  } catch {
+    return null;
+  }
 };
 
 export default function Chat() {
   const navigate = useNavigate();
   const [messages, setMessages] = useState(readMessages);
-  const [conversationId, setConversationId] = useState(readConversationId);
+  const [session, setSession] = useState(readSession);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -47,12 +55,13 @@ export default function Chat() {
   }, [messages]);
 
   useEffect(() => {
-    if (conversationId) {
-      sessionStorage.setItem(CONVERSATION_ID_KEY, conversationId);
+    sessionStorage.removeItem(LEGACY_ID_KEY);
+    if (session) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     } else {
-      sessionStorage.removeItem(CONVERSATION_ID_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
     }
-  }, [conversationId]);
+  }, [session]);
 
   const handleSend = async (message) => {
     if (isLoading) return;
@@ -64,13 +73,25 @@ export default function Chat() {
     setIsLoading(true);
 
     try {
-      const response = await sendChatMessage(message, conversationId);
-      setConversationId(response.conversationId);
+      const response = await sendChatMessage(message, session?.conversationId, session?.sessionToken);
+      setSession({
+        conversationId: response.conversationId,
+        sessionToken: response.sessionToken
+      });
       setMessages((currentMessages) => [
         ...currentMessages,
         { role: "assistant", text: response.reply }
       ]);
     } catch (error) {
+      if (error.response?.status === 403) {
+        setSession(null);
+        setMessages([WELCOME_MESSAGE, {
+          role: "assistant",
+          text: "This conversation is invalid or expired. Please start again.",
+          isError: true
+        }]);
+        return;
+      }
       const errorMessage = error.response?.status === 429
         ? "Too many requests. Please wait a minute and try again."
         : error.code === "ECONNABORTED"
@@ -92,7 +113,7 @@ export default function Chat() {
 
   const handleNewChat = () => {
     if (isLoading) return;
-    setConversationId(null);
+    setSession(null);
     setMessages([WELCOME_MESSAGE]);
   };
 
@@ -105,7 +126,7 @@ export default function Chat() {
               Plant-Based Recipe Assistant
             </h1>
             <p className="mt-1 text-xs text-gray-500">
-              Conversations are stored. Do not share personal or sensitive information.
+              Conversations are deleted after 30 days of inactivity (daily cleanup). Do not share personal or sensitive information.
             </p>
           </div>
 

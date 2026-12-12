@@ -1,10 +1,12 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import { randomUUID, timingSafeEqual, createHash } from "node:crypto";
+import { timingSafeEqual, createHash } from "node:crypto";
 import { config } from "./config.js";
 import { askAI } from "./ai.js";
 import {
+  createConversation,
+  verifyConversation,
   getConversationHistory,
   getConversationSummary,
   saveConversationMessages,
@@ -117,7 +119,8 @@ export const buildApp = () => {
             additionalProperties: false,
             properties: {
               message: { type: "string", minLength: 1, maxLength: 2000 },
-              conversationId: { type: "string", format: "uuid" }
+              conversationId: { type: "string", format: "uuid" },
+              sessionToken: { type: "string", pattern: "^[0-9a-f]{64}$" }
             }
           }
         }
@@ -130,7 +133,15 @@ export const buildApp = () => {
           throw error;
         }
 
-        const conversationId = request.body.conversationId || randomUUID();
+        let { conversationId, sessionToken } = request.body;
+        if (Boolean(conversationId) !== Boolean(sessionToken)) {
+          return reply.code(403).send({ error: "Invalid or expired conversation" });
+        }
+        if (!conversationId) {
+          ({ conversationId, sessionToken } = await createConversation());
+        } else if (!(await verifyConversation(conversationId, sessionToken))) {
+          return reply.code(403).send({ error: "Invalid or expired conversation" });
+        }
         const [summary, history] = await Promise.all([
           getConversationSummary(conversationId),
           getConversationHistory(conversationId)
@@ -149,7 +160,7 @@ export const buildApp = () => {
           request.log.error("Conversation summary update failed");
         }
 
-        return { reply, conversationId };
+        return { reply, conversationId, sessionToken };
       }
     );
   });
