@@ -38,7 +38,7 @@ cp backend/.env.example backend/.env
 
 Inserire le proprie credenziali in `backend/.env`: `SPOONACULAR_API_KEY`, `OPENAI_API_KEY`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY`.
 
-I file di esempio contengono anche la configurazione di modelli, porte, CORS, timeout, retry e rate limiting. Per lo sviluppo locale si possono mantenere i valori predefiniti.
+I file di esempio contengono anche la configurazione di modelli, porte, CORS, timeout, retry, rate limiting e soglia minima di similarità RAG (`RAG_MIN_SIMILARITY`, predefinita a `0.4`). Per lo sviluppo locale si possono mantenere i valori predefiniti.
 
 Non versionare i file con credenziali reali e non inserire chiavi segrete nelle variabili frontend `VITE_`.
 
@@ -107,13 +107,16 @@ npm run build
 Dalla directory `backend`:
 
 ```bash
+node --test tests/summaryQueue.test.js tests/spoonacular.test.js
 npm run search -- "una cena veloce con legumi"
 npm run test:chat
 ```
 
 Per eseguire `test:chat`, mantenere il backend locale avviato e non effettuare altre richieste alla chat durante il test. Attendere almeno un minuto dall'ultima richiesta prima di avviare o ripetere la suite.
 
-Lo script controlla le risposte HTTP e mostra le risposte del modello per la valutazione semantica manuale, insieme ai log del backend. Ricerca e test utilizzano servizi reali e possono consumare credito API e salvare conversazioni nel database.
+I test della coda del summary e di Spoonacular utilizzano dati simulati e non richiedono chiamate API reali.
+
+Lo script `test:chat` controlla le risposte HTTP e mostra le risposte del modello per la valutazione semantica manuale, insieme ai log del backend. Ricerca e test utilizzano servizi reali e possono consumare credito API e salvare conversazioni nel database.
 
 ## Note di utilizzo
 
