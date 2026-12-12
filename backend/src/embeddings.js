@@ -3,7 +3,7 @@ import { logOpenAIUsage, openaiClient } from "./openaiClient.js";
 
 const EMBEDDING_DIMENSIONS = 1536;
 
-export const generateEmbedding = async (text) => {
+export const generateEmbedding = async (text, logger) => {
   if (typeof text !== "string" || !text.trim()) {
     throw new Error("Text is required to generate an embedding");
   }
@@ -18,7 +18,7 @@ export const generateEmbedding = async (text) => {
       input: text.trim(),
       dimensions: EMBEDDING_DIMENSIONS
     });
-    logOpenAIUsage("embedding", response.usage);
+    logOpenAIUsage("embedding", response.usage, logger);
 
     const embedding = response.data[0]?.embedding;
     if (!embedding || embedding.length !== EMBEDDING_DIMENSIONS) {

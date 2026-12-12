@@ -9,9 +9,18 @@ export const openaiClient = config.openai.apiKey
     })
   : null;
 
-export const logOpenAIUsage = (operation, usage) => {
-  console.log(
-    `[OpenAI usage] ${operation}: input=${usage?.prompt_tokens ?? "n/a"}, ` +
-      `output=${usage?.completion_tokens ?? "n/a"}, total=${usage?.total_tokens ?? "n/a"}`
-  );
+export const logOpenAIUsage = (operation, usage, logger) => {
+  const tokens = {
+    operation,
+    inputTokens: usage?.prompt_tokens ?? null,
+    outputTokens: usage?.completion_tokens ?? null,
+    totalTokens: usage?.total_tokens ?? null
+  };
+
+  if (logger) {
+    logger.info(tokens, "OpenAI usage");
+  } else {
+    // Standalone CLI scripts have no HTTP request logger.
+    console.log("[OpenAI usage]", tokens);
+  }
 };

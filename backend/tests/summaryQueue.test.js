@@ -30,9 +30,28 @@ test("a failed summary is reported and does not block the next update", async ()
   const schedule = createSummaryQueue(async () => {
     if (++calls === 1) throw new Error("test failure");
   });
-  const first = schedule("a", () => { errors++; });
+  const first = schedule("a", { error: () => { errors++; } });
   const second = schedule("a");
   await Promise.all([first, second]);
   assert.equal(errors, 1);
   assert.equal(calls, 2);
+});
+
+test("each queued update retains its own request logger", async () => {
+  const seen = [];
+  const firstLogger = { info: () => {} };
+  const secondLogger = { info: () => {} };
+  const schedule = createSummaryQueue(async (id, logger) => {
+    seen.push({ id, logger });
+  });
+
+  await Promise.all([
+    schedule("a", firstLogger),
+    schedule("a", secondLogger)
+  ]);
+
+  assert.deepEqual(seen, [
+    { id: "a", logger: firstLogger },
+    { id: "a", logger: secondLogger }
+  ]);
 });

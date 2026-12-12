@@ -24,6 +24,6 @@ export const tools = [
   }
 ];
 
-export const searchRecipes = async (query) => {
-  return searchSimilarRecipes(query, 3);
+export const searchRecipes = async (query, logger) => {
+  return searchSimilarRecipes(query, 3, logger);
 };

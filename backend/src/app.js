@@ -149,14 +149,13 @@ export const buildApp = () => {
 
         const reply = await askAI(message, {
           summary: summary?.summary,
-          history
+          history,
+          logger: request.log
         });
 
         await saveConversationMessages(conversationId, message, reply);
 
-        scheduleConversationSummary(conversationId, () => {
-          request.log.error("Conversation summary update failed");
-        });
+        scheduleConversationSummary(conversationId, request.log);
 
         return { reply, conversationId, sessionToken };
       }

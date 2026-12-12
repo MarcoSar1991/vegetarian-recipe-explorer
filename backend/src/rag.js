@@ -3,13 +3,13 @@ import { supabase } from "./database.js";
 import { config } from "./config.js";
 import { generateEmbedding } from "./embeddings.js";
 
-export const searchSimilarRecipes = async (query, limit = 3) => {
+export const searchSimilarRecipes = async (query, limit = 3, logger) => {
   if (typeof query !== "string" || !query.trim()) {
     throw new Error("Search query is required");
   }
 
   const safeLimit = Math.max(1, Math.min(Number(limit) || 3, 10));
-  const queryEmbedding = await generateEmbedding(query);
+  const queryEmbedding = await generateEmbedding(query, logger);
 
   const { data, error } = await supabase.rpc("match_recipes", {
     query_embedding: queryEmbedding,

@@ -88,7 +88,7 @@ export const saveConversationMessages = async (conversationId, userMessage, assi
   return data || [];
 };
 
-const generateSummary = async (previousSummary, messages) => {
+const generateSummary = async (previousSummary, messages, logger) => {
   if (!openaiClient) {
     throw new Error("OpenAI is not configured");
   }
@@ -108,7 +108,7 @@ const generateSummary = async (previousSummary, messages) => {
       }
     ]
   });
-  logOpenAIUsage("conversation-summary", response.usage);
+  logOpenAIUsage("conversation-summary", response.usage, logger);
 
   if (response.choices[0]?.finish_reason === "length") {
     throw new Error("OpenAI truncated the conversation summary");
@@ -122,7 +122,7 @@ const generateSummary = async (previousSummary, messages) => {
   return summary;
 };
 
-const updateConversationSummary = async (conversationId) => {
+const updateConversationSummary = async (conversationId, logger) => {
   const currentSummary = await getConversationSummary(conversationId);
 
   let query = supabase
@@ -146,7 +146,8 @@ const updateConversationSummary = async (conversationId) => {
   }
 
   const messagesToSummarize = unsummarizedMessages.slice(0, -RECENT_MESSAGES_LIMIT);
-  const summary = await generateSummary(currentSummary?.summary, messagesToSummarize);
+  logger?.info({ messageCount: messagesToSummarize.length }, "Conversation summary started");
+  const summary = await generateSummary(currentSummary?.summary, messagesToSummarize, logger);
   const lastMessageId = messagesToSummarize.at(-1).id;
 
   const { error: saveError } = await supabase
@@ -162,6 +163,7 @@ const updateConversationSummary = async (conversationId) => {
     throw new Error(`Unable to save conversation summary: ${saveError.message}`);
   }
 
+  logger?.info("Conversation summary updated");
   return { summary, last_message_id: lastMessageId };
 };
 

@@ -36,7 +36,7 @@ const getToolQuery = (toolCall) => {
   return query.trim();
 };
 
-export const askAI = async (message, { summary, history = [] } = {}) => {
+export const askAI = async (message, { summary, history = [], logger } = {}) => {
   if (!openaiClient) {
     const error = new Error("OpenAI is not configured");
     error.statusCode = 503;
@@ -71,13 +71,13 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
       tool_choice: "auto",
       parallel_tool_calls: false
     });
-    logOpenAIUsage("chat-routing", firstResponse.usage);
+    logOpenAIUsage("chat-routing", firstResponse.usage, logger);
 
     const assistantMessage = firstResponse.choices[0]?.message;
     const toolCall = assistantMessage?.tool_calls?.[0];
 
     if (!toolCall) {
-      console.log("[AI] Tool not invoked");
+      logger?.info({ tool: "searchRecipes", invoked: false }, "Tool not invoked");
       return getReply(firstResponse);
     }
 
@@ -86,8 +86,9 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
     }
 
     const query = getToolQuery(toolCall);
-    console.log("[AI] Tool invoked: searchRecipes");
-    const recipes = await searchRecipes(query);
+    logger?.info({ tool: "searchRecipes", invoked: true }, "Tool invoked");
+    const recipes = await searchRecipes(query, logger);
+    logger?.info({ tool: "searchRecipes", resultCount: recipes.length }, "Tool completed");
 
     messages.push(assistantMessage);
     messages.push({
@@ -105,7 +106,7 @@ export const askAI = async (message, { summary, history = [] } = {}) => {
       max_completion_tokens: config.openai.chatMaxTokens,
       messages
     });
-    logOpenAIUsage("chat-final", finalResponse.usage);
+    logOpenAIUsage("chat-final", finalResponse.usage, logger);
 
     return getReply(finalResponse);
   } catch (providerError) {

@@ -2,13 +2,13 @@
 export const createSummaryQueue = (updateSummary) => {
   const pending = new Map();
 
-  return (conversationId, onError = () => {}) => {
+  return (conversationId, logger) => {
     const previous = pending.get(conversationId) || Promise.resolve();
 
     const task = previous
-      .then(() => updateSummary(conversationId))
+      .then(() => updateSummary(conversationId, logger))
       .catch(() => {
-        onError();
+        logger?.error("Conversation summary update failed");
       })
       .finally(() => {
         if (pending.get(conversationId) === task) {
