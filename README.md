@@ -48,9 +48,7 @@ Nella dashboard del progetto, aprire SQL Editor ed eseguire nell'ordine:
 
 1. `backend/src/schema.sql`
 2. `backend/src/vector.sql`
-3. `backend/src/memory.sql` (include sessioni e job di retention tramite pg_cron).
-
-Per aggiornare un database già esistente, rieseguire solo `memory.sql` prima di avviare la nuova versione. Le vecchie conversazioni non hanno un token verificabile: non sono più accessibili dalla chat, ma restano soggette alla cancellazione automatica in base all'ultima attività. Non occorre ripetere l'ingestion.
+3. `backend/src/memory.sql`
 
 Successivamente, dalla directory `backend`, inizializzare la knowledge base:
 
@@ -95,7 +93,7 @@ Esempio di richiesta alla chat:
 }
 ```
 
-La risposta contiene `reply`, `conversationId` e `sessionToken`, generati dal backend (la risposta testuale è generata dall'LLM). Il frontend gestisce automaticamente ID e token in `sessionStorage`. Le richieste successive devono presentare entrambi: il backend verifica il token prima di accedere alla memoria.
+La risposta contiene `reply`, `conversationId` e `sessionToken`. Il frontend gestisce automaticamente ID e token di sessione per mantenere il contesto in modo sicuro.
 
 ## Verifiche
 
@@ -113,14 +111,14 @@ npm run search -- "una cena veloce con legumi"
 npm run test:chat
 ```
 
-Per eseguire `test:chat`, mantenere il backend locale avviato e non effettuare altre richieste alla chat durante il test. Attendere almeno un minuto dall'ultima richiesta prima di avviare o ripetere la suite. Lo script attende un nuovo intervallo di rate limiting prima delle verifiche di accesso non autorizzato.
+Per eseguire `test:chat`, mantenere il backend locale avviato e non effettuare altre richieste alla chat durante il test. Attendere almeno un minuto dall'ultima richiesta prima di avviare o ripetere la suite.
 
 Lo script controlla le risposte HTTP e mostra le risposte del modello per la valutazione semantica manuale, insieme ai log del backend. Ricerca e test utilizzano servizi reali e possono consumare credito API e salvare conversazioni nel database.
 
 ## Note di utilizzo
 
 - Le risposte AI e le decisioni di invocazione della RAG sono probabilistiche e possono contenere errori. Non utilizzare l'assistente come garanzia di sicurezza alimentare o assenza di allergeni.
-- Le conversazioni sono anonime e protette da un token casuale di cui il database conserva solo l'hash. Dopo 30 giorni di inattività non sono più accessibili; un job giornaliero Supabase Cron elimina conversazioni, messaggi e summary associati. Non inserire dati personali o sensibili. Il token non costituisce autenticazione individuale.
+- Le conversazioni sono anonime e protette da un token di sessione. Dopo 30 giorni di inattività scadono e vengono eliminate automaticamente, insieme ai messaggi e ai summary, tramite un job giornaliero. Non inserire dati personali o sensibili.
 
 ### Ingestion e limitazioni Spoonacular
 
