@@ -179,9 +179,9 @@ export const buildApp = () => {
       request.log.error({ statusCode }, "Request failed");
     }
 
-    const message = statusCode >= 500
-      ? error.publicMessage || "Service unavailable"
-      : "Invalid request";
+    const message = error.publicMessage || (statusCode >= 500
+      ? "Service unavailable"
+      : "Invalid request");
     return reply.status(statusCode).send({ error: message });
   });
 

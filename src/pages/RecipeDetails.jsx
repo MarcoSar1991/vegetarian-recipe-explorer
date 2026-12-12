@@ -21,11 +21,12 @@ export default function RecipeDetails() {
     const fetchDetails = async () => {
       try {
         setLoading(true);
+        setError(null);
         const data = await getRecipeDetails(id);
         setRecipe(data);
       } catch (err) {
         console.error(err);
-        setError("Failed to load recipe");
+        setError(err.response?.status === 404 ? "Recipe not found" : "Failed to load recipe");
       } finally {
         setLoading(false);
       }
